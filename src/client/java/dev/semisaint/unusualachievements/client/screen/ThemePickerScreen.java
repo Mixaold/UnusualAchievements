@@ -1,17 +1,24 @@
 package dev.semisaint.unusualachievements.client.screen;
 
+import dev.semisaint.unusualachievements.client.compat.ClientCompat;
 import dev.semisaint.unusualachievements.client.config.ModConfigManager;
 import dev.semisaint.unusualachievements.core.CardTheme;
 import dev.semisaint.unusualachievements.fabric.network.SelectThemePayload;
 import dev.semisaint.unusualachievements.util.Guard;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+//? if >=26.2 {
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? } else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///? }
+//? if >=1.21.9 {
+import net.minecraft.client.input.MouseButtonEvent;
+//? }
 
 import java.util.ArrayList;
 import java.util.List;
@@ -126,7 +133,7 @@ public final class ThemePickerScreen extends Screen {
 
 		// Same affordance as the card's corner "?" - the picker is a screen of its own, and "where do
 		// these even come from" is the first thing it raises.
-		addRenderableWidget(Button.builder(Component.literal("?"), b -> minecraft.gui.setScreen(AboutScreen.forThemes(this)))
+		addRenderableWidget(Button.builder(Component.literal("?"), b -> ClientCompat.setScreen(minecraft, AboutScreen.forThemes(this)))
 			.pos(panelLeft + panelWidth - 20, panelTop + 4)
 			.size(16, 16)
 			.build());
@@ -172,17 +179,24 @@ public final class ThemePickerScreen extends Screen {
 	@Override
 	public void tick() {
 		if (closing && System.currentTimeMillis() - closeStartMs >= CLOSE_MS) {
-			minecraft.gui.setScreen(parent);
+			ClientCompat.setScreen(minecraft, parent);
 		}
 	}
 
+	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		double mx = event.x();
+		double my = event.y();
+	//? } else {
+	/*@Override
+	public boolean mouseClicked(double mx, double my, int button) {
+	*///? }
 		Guard.run(SELECT_SITE, () -> {
 			if (closing) {
 				return;
 			}
-			Tile tile = tileAt(event.x(), event.y());
+			Tile tile = tileAt(mx, my);
 			if (tile == null) {
 				return;
 			}
@@ -203,7 +217,11 @@ public final class ThemePickerScreen extends Screen {
 			onThemeChosen.accept(tile.themeId);
 			ClientPlayNetworking.send(new SelectThemePayload(tile.themeId));
 		});
+		//? if >=1.21.9 {
 		return super.mouseClicked(event, doubleClick);
+		//? } else {
+		/*return super.mouseClicked(mx, my, button);
+		*///? }
 	}
 
 	private void playUi(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
@@ -219,8 +237,13 @@ public final class ThemePickerScreen extends Screen {
 		return null;
 	}
 
+	//? if >=26.2 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	//? } else {
+	/*@Override
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+	*///? }
 		float alphaT;
 		if (closing) {
 			float t = Math.min(1f, (System.currentTimeMillis() - closeStartMs) / (float) CLOSE_MS);
@@ -241,13 +264,17 @@ public final class ThemePickerScreen extends Screen {
 			((alpha * PANEL_BG_BASE_ALPHA / 255) << 24) | PANEL_BG_RGB);
 		graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 1, (alpha << 24) | PANEL_EDGE_RGB);
 
-		graphics.centeredText(font, getTitle(), panelLeft + panelWidth / 2, panelTop + 10, (alpha << 24) | 0xE0E0E0);
+		ClientCompat.centeredText(graphics, font, getTitle(), panelLeft + panelWidth / 2, panelTop + 10, (alpha << 24) | 0xE0E0E0);
 
 		hovered = closing ? null : tileAt(mouseX, mouseY);
 		for (Tile tile : tiles) {
 			drawTile(graphics, tile, alpha);
 		}
+		//? if >=26.2 {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
+		//? } else {
+		/*super.render(graphics, mouseX, mouseY, a);
+		*///? }
 
 		if (hovered != null) {
 			drawTooltip(graphics, hovered, mouseX, mouseY, alpha);
@@ -267,7 +294,11 @@ public final class ThemePickerScreen extends Screen {
 	 * Hover text: the theme's full name (the grid label is cut to the tile, so long ones are only
 	 * readable here) and, when it is locked, the line saying so.
 	 */
+	//? if >=26.2 {
 	private void drawTooltip(GuiGraphicsExtractor graphics, Tile tile, int mouseX, int mouseY, int alpha) {
+	//? } else {
+	/*private void drawTooltip(GuiGraphics graphics, Tile tile, int mouseX, int mouseY, int alpha) {
+	*///? }
 		List<Component> lines = new ArrayList<>(2);
 		Component name = themeName(tile);
 		if (font.width(name) > TILE_W) {
@@ -293,7 +324,7 @@ public final class ThemePickerScreen extends Screen {
 		for (int i = 0; i < lines.size(); i++) {
 			// The name reads as a label, the locked line as a warning - so they do not run together.
 			int color = (!tile.unlocked && i == lines.size() - 1) ? 0xE8C46A : 0xE0E0E0;
-			graphics.text(font, lines.get(i), tipX, y, (alpha << 24) | color);
+			ClientCompat.text(graphics, font, lines.get(i), tipX, y, (alpha << 24) | color);
 			y += font.lineHeight;
 		}
 	}
@@ -304,7 +335,11 @@ public final class ThemePickerScreen extends Screen {
 			: Component.translatable("theme.unusualachievements." + tile.themeId);
 	}
 
+	//? if >=26.2 {
 	private void drawTile(GuiGraphicsExtractor graphics, Tile tile, int alpha) {
+	//? } else {
+	/*private void drawTile(GuiGraphics graphics, Tile tile, int alpha) {
+	*///? }
 		boolean selected = tile.themeId.equals(selectedThemeId);
 		float pick = selectProgress(tile);
 
@@ -331,7 +366,7 @@ public final class ThemePickerScreen extends Screen {
 			drawPickFlourish(graphics, tile, pick, alpha);
 		}
 
-		graphics.centeredText(font, ellipsized(themeName(tile)), tile.x + TILE_W / 2, tile.y + TILE_H + 3,
+		ClientCompat.centeredText(graphics, font, ellipsized(themeName(tile)), tile.x + TILE_W / 2, tile.y + TILE_H + 3,
 			(alpha << 24) | (tile.unlocked ? (selected ? SELECTED_BORDER_RGB : 0xD8D8D8) : 0x7A7A7A));
 	}
 
@@ -364,7 +399,11 @@ public final class ThemePickerScreen extends Screen {
 	}
 
 	/** A white wash that drains off the tile, and a gold ring travelling outward from its edge. */
+	//? if >=26.2 {
 	private void drawPickFlourish(GuiGraphicsExtractor graphics, Tile tile, float progress, int alpha) {
+	//? } else {
+	/*private void drawPickFlourish(GuiGraphics graphics, Tile tile, float progress, int alpha) {
+	*///? }
 		int flashAlpha = (int) (alpha * 0.45f * (1f - progress));
 		if (flashAlpha > 0) {
 			graphics.fill(tile.x, tile.y, tile.x + TILE_W, tile.y + TILE_H, (flashAlpha << 24) | 0xFFFFFF);
@@ -387,7 +426,11 @@ public final class ThemePickerScreen extends Screen {
 	}
 
 	/** A padlock drawn from fills - a 12px icon needs no texture, and this scales with the theme grid. */
+	//? if >=26.2 {
 	private void drawLock(GuiGraphicsExtractor graphics, int cx, int cy, int alpha) {
+	//? } else {
+	/*private void drawLock(GuiGraphics graphics, int cx, int cy, int alpha) {
+	*///? }
 		int metal = (alpha << 24) | 0xDCDCDC;
 		int shadow = (alpha << 24) | 0x2A2A2A;
 		graphics.fill(cx - 5, cy - 9, cx + 5, cy - 7, metal);      // shackle top

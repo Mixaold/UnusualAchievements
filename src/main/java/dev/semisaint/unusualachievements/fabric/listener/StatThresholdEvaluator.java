@@ -8,7 +8,6 @@ import dev.semisaint.unusualachievements.fabric.ServerLifecycleHooks;
 import dev.semisaint.unusualachievements.fabric.registry.AchievementDefinitions;
 import dev.semisaint.unusualachievements.util.Guard;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 
@@ -46,7 +45,7 @@ public final class StatThresholdEvaluator {
 				continue;
 			}
 			StatThresholdRule rule = (StatThresholdRule) definition.rule();
-			Identifier statId = AchievementDefinitions.vanillaCustomStatId(rule.vanillaCustomStatPath());
+			var statId = AchievementDefinitions.vanillaCustomStatId(rule.vanillaCustomStatPath());
 			if (statId == null) {
 				continue;
 			}

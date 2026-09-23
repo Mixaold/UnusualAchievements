@@ -1,5 +1,6 @@
 package dev.semisaint.unusualachievements.fabric.listener.custom;
 
+import dev.semisaint.unusualachievements.compat.Compat;
 import dev.semisaint.unusualachievements.core.RollingEventLog;
 import dev.semisaint.unusualachievements.core.TimedFlag;
 import dev.semisaint.unusualachievements.fabric.listener.SustainedConditionPoller;
@@ -301,7 +302,7 @@ public final class InteractionAchievements {
 		if (!(player.level() instanceof ServerLevel level)) {
 			return;
 		}
-		long timeOfDay = level.getOverworldClockTime() % 24000;
+		long timeOfDay = Compat.dayTime(level) % 24000;
 		if (Math.abs(timeOfDay - NOON) <= NOON_TOLERANCE) {
 			UnlockDispatcher.unlock(player, AchievementDefinitions.NOON_DEAL);
 		}
@@ -417,7 +418,7 @@ public final class InteractionAchievements {
 	}
 
 	private static boolean isNight(ServerLevel level) {
-		long t = level.getOverworldClockTime() % 24000;
+		long t = Compat.dayTime(level) % 24000;
 		return t >= NIGHT_START && t < NIGHT_END;
 	}
 }

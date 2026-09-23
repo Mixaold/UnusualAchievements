@@ -1,5 +1,6 @@
 package dev.semisaint.unusualachievements.fabric.listener.custom;
 
+import dev.semisaint.unusualachievements.compat.Compat;
 import dev.semisaint.unusualachievements.fabric.listener.UnlockDispatcher;
 import dev.semisaint.unusualachievements.fabric.registry.AchievementDefinitions;
 import dev.semisaint.unusualachievements.util.Guard;
@@ -89,7 +90,7 @@ public final class SleepAchievements {
 		if (!(entity instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) {
 			return;
 		}
-		ACTIVE_SLEEP.put(player.getUUID(), new SleepSession(pos, level.getServer().getTickCount(), level.getOverworldClockTime()));
+		ACTIVE_SLEEP.put(player.getUUID(), new SleepSession(pos, level.getServer().getTickCount(), Compat.dayTime(level)));
 	}
 
 	private static void onStopSleeping(LivingEntity entity, BlockPos pos) {
@@ -101,7 +102,7 @@ public final class SleepAchievements {
 			return;
 		}
 		long tickDelta = level.getServer().getTickCount() - session.startTick();
-		long dayTimeDelta = level.getOverworldClockTime() - session.startDayTime();
+		long dayTimeDelta = Compat.dayTime(level) - session.startDayTime();
 
 		if (tickDelta >= HONEST_SLEEP_MIN_TICKS && Math.abs(dayTimeDelta - tickDelta) <= HONEST_SLEEP_SKIP_TOLERANCE) {
 			UnlockDispatcher.unlock(player, AchievementDefinitions.HONEST_SLEEP);
@@ -116,7 +117,7 @@ public final class SleepAchievements {
 	}
 
 	private static void updateGroundhogStreak(ServerPlayer player, BlockPos bedPos, ServerLevel level) {
-		long dayNumber = level.getOverworldClockTime() / 24000;
+		long dayNumber = Compat.dayTime(level) / 24000;
 		StreakState previous = GROUNDHOG_STREAK.get(player.getUUID());
 		int streak;
 		if (previous == null || !previous.bedPos().equals(bedPos)) {

@@ -1,13 +1,17 @@
 package dev.semisaint.unusualachievements.client.screen;
 
+import dev.semisaint.unusualachievements.client.compat.ClientCompat;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
+//? if >=26.2 {
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? } else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///? }
 
 import java.util.UUID;
 
@@ -22,14 +26,19 @@ public final class PlayerAvatarWidget extends AbstractWidget {
 		this.playerId = playerId;
 	}
 
+	//? if >=26.2 {
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	//? } else {
+	/*@Override
+	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+	*///? }
 		ClientPacketListener connection = Minecraft.getInstance().getConnection();
 		PlayerInfo info = connection != null ? connection.getPlayerInfo(playerId) : null;
 		if (info != null) {
 			float fade = Math.min(1f, (System.currentTimeMillis() - createdAtMs) / (float) FADE_IN_MS);
 			int tint = ((int) (fade * 255) << 24) | 0xFFFFFF;
-			PlayerFaceExtractor.extractRenderState(graphics, info.getSkin(), getX(), getY(), getWidth(), tint);
+			ClientCompat.drawPlayerFace(graphics, info.getSkin(), getX(), getY(), getWidth(), tint);
 		}
 	}
 

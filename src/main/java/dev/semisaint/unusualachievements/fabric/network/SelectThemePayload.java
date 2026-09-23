@@ -1,5 +1,8 @@
 package dev.semisaint.unusualachievements.fabric.network;
 
+import dev.semisaint.unusualachievements.UnusualAchievementsMod;
+import dev.semisaint.unusualachievements.compat.Compat;
+
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -19,7 +22,7 @@ public record SelectThemePayload(String themeId) implements CustomPacketPayload 
 	private static final int MAX_THEME_ID_LENGTH = 64;
 
 	public static final CustomPacketPayload.Type<SelectThemePayload> TYPE =
-		new CustomPacketPayload.Type<>(UnusualAchievementsPayloads.id("select_theme"));
+		new CustomPacketPayload.Type<>(Compat.id(UnusualAchievementsMod.MOD_ID, "select_theme"));
 	public static final StreamCodec<FriendlyByteBuf, SelectThemePayload> STREAM_CODEC =
 		CustomPacketPayload.codec(SelectThemePayload::write, SelectThemePayload::new);
 

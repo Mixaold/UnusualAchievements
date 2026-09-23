@@ -6,6 +6,7 @@ import dev.semisaint.unusualachievements.core.CardTheme;
 import dev.semisaint.unusualachievements.core.LocalizedText;
 import dev.semisaint.unusualachievements.core.PlayerAchievementProgress;
 import dev.semisaint.unusualachievements.core.RarityInfo;
+import dev.semisaint.unusualachievements.compat.Compat;
 import dev.semisaint.unusualachievements.fabric.RarityTracker;
 import dev.semisaint.unusualachievements.fabric.ServerLifecycleHooks;
 import dev.semisaint.unusualachievements.core.AchievementRegistry;
@@ -13,11 +14,9 @@ import dev.semisaint.unusualachievements.fabric.listener.UnlockDispatcher;
 import dev.semisaint.unusualachievements.fabric.registry.AchievementDefinitions;
 import dev.semisaint.unusualachievements.fabric.registry.RarityBasis;
 import dev.semisaint.unusualachievements.util.Guard;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,11 +50,11 @@ public final class NetworkingInit {
 	}
 
 	public static void registerCommon() {
-		PayloadTypeRegistry.serverboundPlay().register(CardRequestPayload.TYPE, CardRequestPayload.STREAM_CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(DevForceUnlockPayload.TYPE, DevForceUnlockPayload.STREAM_CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(SelectThemePayload.TYPE, SelectThemePayload.STREAM_CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(CardResponsePayload.TYPE, CardResponsePayload.STREAM_CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(UnlockNotifyPayload.TYPE, UnlockNotifyPayload.STREAM_CODEC);
+		Compat.registerServerbound(CardRequestPayload.TYPE, CardRequestPayload.STREAM_CODEC);
+		Compat.registerServerbound(DevForceUnlockPayload.TYPE, DevForceUnlockPayload.STREAM_CODEC);
+		Compat.registerServerbound(SelectThemePayload.TYPE, SelectThemePayload.STREAM_CODEC);
+		Compat.registerClientbound(CardResponsePayload.TYPE, CardResponsePayload.STREAM_CODEC);
+		Compat.registerClientbound(UnlockNotifyPayload.TYPE, UnlockNotifyPayload.STREAM_CODEC);
 	}
 
 	public static void registerServer() {
@@ -81,7 +80,7 @@ public final class NetworkingInit {
 		// Gated on operator permission, not a build flag, so the same jar works for dev QA and release.
 		ServerPlayNetworking.registerGlobalReceiver(DevForceUnlockPayload.TYPE, (payload, context) -> Guard.run(DEV_FORCE_UNLOCK_SITE, () -> {
 			ServerPlayer requester = context.player();
-			if (!requester.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) || !ServerLifecycleHooks.ready()) {
+			if (!Compat.isGamemaster(requester) || !ServerLifecycleHooks.ready()) {
 				return;
 			}
 			UnlockDispatcher.unlock(requester, new AchievementId(payload.achievementId()));

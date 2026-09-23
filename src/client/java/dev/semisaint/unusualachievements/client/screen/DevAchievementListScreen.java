@@ -1,5 +1,6 @@
 package dev.semisaint.unusualachievements.client.screen;
 
+import dev.semisaint.unusualachievements.client.compat.ClientCompat;
 import dev.semisaint.unusualachievements.core.AchievementDefinition;
 import dev.semisaint.unusualachievements.core.AchievementRegistry;
 import dev.semisaint.unusualachievements.core.AchievementRule;
@@ -9,13 +10,19 @@ import dev.semisaint.unusualachievements.core.StatThresholdRule;
 import dev.semisaint.unusualachievements.fabric.network.DevForceUnlockPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+//? if >=26.2 {
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? } else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///? }
+//? if >=1.21.9 {
+import net.minecraft.client.input.MouseButtonEvent;
+//? }
 
 import java.util.List;
 
@@ -55,10 +62,16 @@ public final class DevAchievementListScreen extends Screen {
 			.build());
 	}
 
+	//? if >=26.2 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
-		graphics.text(font, getTitle(), MARGIN, MARGIN, 0xFFFFFFFF);
+	//? } else {
+	/*@Override
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+		super.render(graphics, mouseX, mouseY, a);
+	*///? }
+		ClientCompat.text(graphics, font, getTitle(), MARGIN, MARGIN, 0xFFFFFFFF);
 	}
 
 	private static String conditionText(AchievementRule rule) {
@@ -93,7 +106,11 @@ public final class DevAchievementListScreen extends Screen {
 		public int getRowWidth() {
 			// See AchievementEntryListWidget.getRowWidth() - full-width rows push the scrollbar
 			// outside the widget rectangle, where clicks on it are never dispatched.
+			//? if >=26.2 {
 			return getWidth() - 4 * scrollbarWidth() - 8;
+			//? } else {
+			/*return getWidth() - 4 * SCROLLBAR_WIDTH - 8;
+			*///? }
 		}
 
 		final class Row extends ObjectSelectionList.Entry<Row> {
@@ -119,8 +136,13 @@ public final class DevAchievementListScreen extends Screen {
 				return rowHeight;
 			}
 
+			//? if >=26.2 {
 			@Override
 			public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+			//? } else {
+			/*@Override
+			public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float a) {
+			*///? }
 				int titleColor = hovered ? 0xFFFFFFFF : 0xFFFFD700;
 				int y = getContentY();
 				y = drawLines(graphics, titleLines, y, titleColor);
@@ -128,16 +150,25 @@ public final class DevAchievementListScreen extends Screen {
 				drawLines(graphics, conditionLines, y, 0xFF77CCFF);
 			}
 
+			//? if >=26.2 {
 			private int drawLines(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int y, int color) {
+			//? } else {
+			/*private int drawLines(GuiGraphics graphics, List<FormattedCharSequence> lines, int y, int color) {
+			*///? }
 				for (FormattedCharSequence line : lines) {
-					graphics.text(minecraft.font, line, getContentX(), y, color);
+					ClientCompat.text(graphics, minecraft.font, line, getContentX(), y, color);
 					y += minecraft.font.lineHeight;
 				}
 				return y;
 			}
 
+			//? if >=1.21.9 {
 			@Override
 			public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+			//? } else {
+			/*@Override
+			public boolean mouseClicked(double mouseX, double mouseY, int button) {
+			*///? }
 				if (!ClientPlayNetworking.canSend(DevForceUnlockPayload.TYPE)) {
 					return false;
 				}

@@ -1,12 +1,17 @@
 package dev.semisaint.unusualachievements.client.screen;
 
+import dev.semisaint.unusualachievements.client.compat.ClientCompat;
 import dev.semisaint.unusualachievements.fabric.network.CardResponsePayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+//? if >=26.2 {
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? } else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///? }
 
 import java.util.List;
 
@@ -43,12 +48,19 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 
 	@Override
 	public int getRowWidth() {
-		// AbstractSelectionList centers rows, then puts the scrollbar OUTSIDE them, at
-		// getRowRight() + scrollbarWidth() + 2. Vanilla lists keep rows well narrower than the widget,
-		// so that still lands inside; with near-full-width rows it landed past our own right edge,
-		// where isMouseOver() rejects the click outright - the bar drew but could never be grabbed
-		// (the wheel kept working, since the cursor is over the list body when you use it).
+		// AbstractSelectionList/AbstractScrollArea centers rows, then puts the scrollbar OUTSIDE them,
+		// at getRowRight() + scrollbarWidth() + 2. Vanilla lists keep rows well narrower than the
+		// widget, so that still lands inside; with near-full-width rows it landed past our own right
+		// edge, where isMouseOver() rejects the click outright - the bar drew but could never be
+		// grabbed (the wheel kept working, since the cursor is over the list body when you use it).
+		// 26.2 exposes this as an instance method scrollbarWidth(); every 1.21.x node only has the
+		// constant SCROLLBAR_WIDTH (protected on 1.21.1, public from ~1.21.8) - confirmed via javap,
+		// no 1.21.x node has a scrollbarWidth() method.
+		//? if >=26.2 {
 		return this.getWidth() - 4 * scrollbarWidth() - 8;
+		//? } else {
+		/*return this.getWidth() - 4 * SCROLLBAR_WIDTH - 8;
+		*///? }
 	}
 
 	public static final class Entry extends ObjectSelectionList.Entry<Entry> {
@@ -140,7 +152,7 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 			StringBuilder out = new StringBuilder();
 			for (int i = 0; i < digits.length(); i++) {
 				if (i > 0 && (digits.length() - i) % 3 == 0) {
-					out.append(' ');
+					out.append(' ');
 				}
 				out.append(digits.charAt(i));
 			}
@@ -155,8 +167,13 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 		 * Stagger-in only. The rows used to mirror it as a stagger-out while the card faded away, but
 		 * the card now leaves the moment you ask it to, so there is no fade left to play that over.
 		 */
+		//? if >=26.2 {
 		@Override
 		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+		//? } else {
+		/*@Override
+		public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float a) {
+		*///? }
 			long elapsed = System.currentTimeMillis() - createdAtMs - index * STAGGER_DELAY_MS;
 			float t = clamp01(elapsed / (float) FADE_DURATION_MS);
 			if (t <= 0f) {
@@ -167,10 +184,13 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 			draw(graphics, alphaT, yOffset);
 		}
 
+		//? if >=26.2 {
 		private void draw(GuiGraphicsExtractor graphics, float alphaT, int yOffset) {
+		//? } else {
+		/*private void draw(GuiGraphics graphics, float alphaT, int yOffset) {
+		*///? }
 			int alpha = (int) (alphaT * 255);
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(0, yOffset);
+			ClientCompat.pushTranslate(graphics, 0, yOffset);
 
 			// One plate behind the whole achievement - title, description and flavour together - rather
 			// than a strip per line. The theme art underneath is busy enough that unbacked text sinks
@@ -187,14 +207,18 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 			y = drawLines(graphics, descLines, y, (alpha << 24) | 0xAAAAAA);
 			y = drawLines(graphics, flavorLines, y, (alpha << 24) | 0x8FA8B8);
 			drawLines(graphics, rarityLines, y, (alpha << 24) | 0x77A06B);
-			graphics.pose().popMatrix();
+			ClientCompat.pop(graphics);
 		}
 
+		//? if >=26.2 {
 		private int drawLines(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int y, int color) {
+		//? } else {
+		/*private int drawLines(GuiGraphics graphics, List<FormattedCharSequence> lines, int y, int color) {
+		*///? }
 			for (FormattedCharSequence line : lines) {
 				// Shadowed: rows sit directly on the card's theme art, and unshadowed text disappears
 				// into the busier ones (the bookshelf and the copper plate especially).
-				graphics.text(minecraft.font, line, getContentX(), y, color, true);
+				ClientCompat.text(graphics, minecraft.font, line, getContentX(), y, color, true);
 				y += minecraft.font.lineHeight;
 			}
 			return y;

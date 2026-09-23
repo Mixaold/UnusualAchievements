@@ -1,11 +1,16 @@
 package dev.semisaint.unusualachievements.client.screen;
 
+import dev.semisaint.unusualachievements.client.compat.ClientCompat;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+//? if >=26.2 {
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? } else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///? }
 
 import java.util.List;
 
@@ -93,12 +98,17 @@ public final class AboutScreen extends Screen {
 	@Override
 	public void tick() {
 		if (closing && System.currentTimeMillis() - closeStartMs >= CLOSE_MS) {
-			minecraft.gui.setScreen(parent);
+			ClientCompat.setScreen(minecraft, parent);
 		}
 	}
 
+	//? if >=26.2 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	//? } else {
+	/*@Override
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+	*///? }
 		float alphaT;
 		if (closing) {
 			float t = Math.min(1f, (System.currentTimeMillis() - closeStartMs) / (float) CLOSE_MS);
@@ -119,7 +129,11 @@ public final class AboutScreen extends Screen {
 		return t * t * t;
 	}
 
+	//? if >=26.2 {
 	private void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, int alpha) {
+	//? } else {
+	/*private void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float a, int alpha) {
+	*///? }
 		int centerX = width / 2;
 		int contentLeft = centerX - CONTENT_WIDTH / 2;
 		int top = contentTop();
@@ -128,7 +142,7 @@ public final class AboutScreen extends Screen {
 		graphics.fill(contentLeft - PANEL_MARGIN, top - PANEL_MARGIN,
 			contentLeft + CONTENT_WIDTH + PANEL_MARGIN, top + panelHeight, (panelAlpha << 24) | PANEL_BG_RGB);
 
-		graphics.centeredText(font, getTitle(), centerX, top, (alpha << 24) | 0xE0E0E0);
+		ClientCompat.centeredText(graphics, font, getTitle(), centerX, top, (alpha << 24) | 0xE0E0E0);
 
 		int y = top + 16;
 		for (String key : bodyKeys) {
@@ -136,13 +150,21 @@ public final class AboutScreen extends Screen {
 			y += 6;
 		}
 
+		//? if >=26.2 {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
+		//? } else {
+		/*super.render(graphics, mouseX, mouseY, a);
+		*///? }
 	}
 
+	//? if >=26.2 {
 	private static int drawWrapped(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int width, int color) {
+	//? } else {
+	/*private static int drawWrapped(GuiGraphics graphics, Font font, Component text, int x, int y, int width, int color) {
+	*///? }
 		List<FormattedCharSequence> lines = font.split(text, width);
 		for (FormattedCharSequence line : lines) {
-			graphics.text(font, line, x, y, color);
+			ClientCompat.text(graphics, font, line, x, y, color);
 			y += font.lineHeight;
 		}
 		return y;

@@ -1,5 +1,8 @@
 package dev.semisaint.unusualachievements.fabric.network;
 
+import dev.semisaint.unusualachievements.UnusualAchievementsMod;
+import dev.semisaint.unusualachievements.compat.Compat;
+
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -18,7 +21,7 @@ public record CardResponsePayload(
 	String themeId
 ) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<CardResponsePayload> TYPE =
-		new CustomPacketPayload.Type<>(UnusualAchievementsPayloads.id("card_response"));
+		new CustomPacketPayload.Type<>(Compat.id(UnusualAchievementsMod.MOD_ID, "card_response"));
 
 	// Written out by hand rather than via StreamCodec.composite: the entry carries more fields than
 	// composite's fixed arities cover, and spelling the order out once is clearer than splitting the

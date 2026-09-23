@@ -1,17 +1,24 @@
 package dev.semisaint.unusualachievements.client.screen;
 
+import dev.semisaint.unusualachievements.client.compat.ClientCompat;
 import dev.semisaint.unusualachievements.client.config.ModConfigManager;
 import dev.semisaint.unusualachievements.client.keybind.ModKeyBindings;
 import dev.semisaint.unusualachievements.client.overlay.UnlockOverlayState;
 import dev.semisaint.unusualachievements.core.CardTheme;
 import dev.semisaint.unusualachievements.fabric.network.CardResponsePayload;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+//? if >=26.2 {
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? } else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///? }
+//? if >=1.21.9 {
+import net.minecraft.client.input.KeyEvent;
+//? }
 
 public final class AchievementCardScreen extends Screen {
 	// TODO: replace once the real theme art canvas size is finalized.
@@ -110,13 +117,13 @@ public final class AchievementCardScreen extends Screen {
 			themesButtonX = cardLeft;
 			themesButtonY = cardTop + CARD_CANVAS_HEIGHT - FOOTER_HEIGHT + 4;
 			addRenderableWidget(Button.builder(Component.translatable("screen.unusualachievements.card.themes"),
-					button -> minecraft.gui.setScreen(new ThemePickerScreen(this, themeId, unlockedIds(), id -> themeId = id)))
+					button -> ClientCompat.setScreen(minecraft, new ThemePickerScreen(this, themeId, unlockedIds(), id -> themeId = id)))
 				.pos(themesButtonX, themesButtonY)
 				.width(THEMES_BUTTON_WIDTH)
 				.build());
 		}
 
-		addRenderableWidget(Button.builder(Component.literal("?"), button -> minecraft.gui.setScreen(AboutScreen.forCard(this)))
+		addRenderableWidget(Button.builder(Component.literal("?"), button -> ClientCompat.setScreen(minecraft, AboutScreen.forCard(this)))
 			.pos(cardLeft + CARD_CANVAS_WIDTH - 16, cardTop - 4)
 			.size(16, 16)
 			.build());
@@ -134,6 +141,7 @@ public final class AchievementCardScreen extends Screen {
 	 * The card's own key closes it again. This has to live on the screen: vanilla only feeds key
 	 * mappings while no screen is open, so a KeyMapping.consumeClick() poll outside never fires here.
 	 */
+	//? if >=1.21.9 {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (ModKeyBindings.OPEN_CARD.matches(event)) {
@@ -142,6 +150,16 @@ public final class AchievementCardScreen extends Screen {
 		}
 		return super.keyPressed(event);
 	}
+	//? } else {
+	/*@Override
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		if (ModKeyBindings.OPEN_CARD.matches(keyCode, scanCode)) {
+			onClose();
+			return true;
+		}
+		return super.keyPressed(keyCode, scanCode, modifiers);
+	}
+	*///? }
 
 	/**
 	 * Leaving the menu is instant, by request - no fade-out, no tick() waiting one out. This is the
@@ -151,11 +169,16 @@ public final class AchievementCardScreen extends Screen {
 	 */
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(null);
+		ClientCompat.setScreen(minecraft, null);
 	}
 
+	//? if >=26.2 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	//? } else {
+	/*@Override
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+	*///? }
 		float t = Math.min(1f, (System.currentTimeMillis() - openedAtMs) / (float) FADE_IN_MS);
 		renderContent(graphics, mouseX, mouseY, a, (int) (easeOutCubic(t) * 255));
 	}
@@ -165,7 +188,11 @@ public final class AchievementCardScreen extends Screen {
 		return 1f - p * p * p;
 	}
 
+	//? if >=26.2 {
 	private void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, int alpha) {
+	//? } else {
+	/*private void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float a, int alpha) {
+	*///? }
 		int panelAlpha = alpha * PANEL_BG_BASE_ALPHA / 255;
 
 		int panelLeft = cardLeft - MARGIN;
@@ -185,10 +212,14 @@ public final class AchievementCardScreen extends Screen {
 			graphics.fill(panelLeft, panelTop, panelRight, panelBottom, (alpha * SCRIM_ALPHA / 255) << 24);
 		}
 
-		graphics.text(font, Component.translatable("screen.unusualachievements.card.title"),
+		ClientCompat.text(graphics, font, Component.translatable("screen.unusualachievements.card.title"),
 			cardLeft, cardTop, (alpha << 24) | 0xE0E0E0, true);
 
+		//? if >=26.2 {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
+		//? } else {
+		/*super.render(graphics, mouseX, mouseY, a);
+		*///? }
 
 		int avatarTop = cardTop + TITLE_AREA_HEIGHT;
 		// After super's pass, so it sits on top of the head it frames rather than under it.
@@ -199,14 +230,14 @@ public final class AchievementCardScreen extends Screen {
 		int nameX = cardLeft + MARGIN + AVATAR_SIZE + MARGIN;
 		int nameY = avatarTop + AVATAR_SIZE / 2 - font.lineHeight / 2;
 		String nickname = data.nickname().isEmpty() ? "?" : data.nickname();
-		graphics.text(font, Component.literal(nickname), nameX, nameY, (alpha << 24) | 0xFFFFFF, true);
+		ClientCompat.text(graphics, font, Component.literal(nickname), nameX, nameY, (alpha << 24) | 0xFFFFFF, true);
 
 		int messageY = avatarTop + AVATAR_SIZE + MARGIN;
 		if (data.unknownPlayer()) {
-			graphics.text(font, Component.translatable("screen.unusualachievements.card.unknown_player"),
+			ClientCompat.text(graphics, font, Component.translatable("screen.unusualachievements.card.unknown_player"),
 				cardLeft + MARGIN, messageY, (alpha << 24) | 0xCCCCCC, true);
 		} else if (data.unlocked().isEmpty()) {
-			graphics.text(font, Component.translatable("screen.unusualachievements.card.no_achievements"),
+			ClientCompat.text(graphics, font, Component.translatable("screen.unusualachievements.card.no_achievements"),
 				cardLeft + MARGIN, messageY, (alpha << 24) | 0xCCCCCC, true);
 		}
 	}
@@ -216,7 +247,11 @@ public final class AchievementCardScreen extends Screen {
 	 * you have earned nothing or half the set, so there is no way to tell from the card that anything
 	 * is waiting in there.
 	 */
+	//? if >=26.2 {
 	private void drawThemesBadge(GuiGraphicsExtractor graphics, int alpha) {
+	//? } else {
+	/*private void drawThemesBadge(GuiGraphics graphics, int alpha) {
+	*///? }
 		if (unseenThemeCount <= 0) {
 			return;
 		}
@@ -231,7 +266,7 @@ public final class AchievementCardScreen extends Screen {
 		graphics.fill(left - 1, top - 1, left + badgeWidth + 1, top + badgeHeight + 1, (alpha << 24) | 0x1A0A08);
 		graphics.fill(left, top, left + badgeWidth, top + badgeHeight, (alpha << 24) | 0xC42B22);
 		graphics.fill(left, top, left + badgeWidth, top + 1, (alpha << 24) | 0xE8574C);
-		graphics.text(font, label, left + (badgeWidth - textWidth) / 2, top + 2, (alpha << 24) | 0xFFFFFF, false);
+		ClientCompat.text(graphics, font, label, left + (badgeWidth - textWidth) / 2, top + 2, (alpha << 24) | 0xFFFFFF, false);
 	}
 
 	@Override

@@ -6,8 +6,12 @@ import dev.semisaint.unusualachievements.core.AchievementRegistry;
 import dev.semisaint.unusualachievements.core.CustomEventRule;
 import dev.semisaint.unusualachievements.core.LocalizedText;
 import dev.semisaint.unusualachievements.core.StatThresholdRule;
-import net.minecraft.resources.Identifier;
 import net.minecraft.stats.Stats;
+//? if >=1.21.11 {
+import net.minecraft.resources.Identifier;
+//? } else {
+/*import net.minecraft.resources.ResourceLocation;
+*///? }
 
 import java.util.Map;
 
@@ -79,7 +83,11 @@ public final class AchievementDefinitions {
 	 * (equal but not the same instance) fails the lookup - custom stat paths must resolve to the exact
 	 * Identifier instance vanilla registered (e.g. Stats.EAT_CAKE_SLICE), not a reconstructed equivalent.
 	 */
+	//? if >=1.21.11 {
 	private static final Map<String, Identifier> VANILLA_CUSTOM_STAT_IDS = Map.of(
+	//? } else {
+	/*private static final Map<String, ResourceLocation> VANILLA_CUSTOM_STAT_IDS = Map.of(
+	*///? }
 		"eat_cake_slice", Stats.EAT_CAKE_SLICE,
 		"enchant_item", Stats.ENCHANT_ITEM,
 		"bell_ring", Stats.BELL_RING
@@ -89,7 +97,11 @@ public final class AchievementDefinitions {
 	}
 
 	/** Null for an unmapped path, so a bad definition skips one achievement instead of failing a tick. */
+	//? if >=1.21.11 {
 	public static Identifier vanillaCustomStatId(String path) {
+	//? } else {
+	/*public static ResourceLocation vanillaCustomStatId(String path) {
+	*///? }
 		return VANILLA_CUSTOM_STAT_IDS.get(path);
 	}
 

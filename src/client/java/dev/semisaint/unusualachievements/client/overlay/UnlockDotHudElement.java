@@ -1,23 +1,38 @@
 package dev.semisaint.unusualachievements.client.overlay;
 
+import dev.semisaint.unusualachievements.client.compat.ClientCompat;
 import dev.semisaint.unusualachievements.client.config.ModConfigManager;
 import dev.semisaint.unusualachievements.client.keybind.ModKeyBindings;
 import dev.semisaint.unusualachievements.util.Guard;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+//? if >=1.21.6 {
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+//? }
+//? if >=26.2 {
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? } else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///? }
 
 /**
  * Invisible by default (no idle gray dot) - only ever draws while an unlock animation is
  * actively running. Timeline: grow in (gold, spinning in) -> hold with a gentle breathing pulse
  * -> coin-flip into a red "!" (scaleX pinches through 0, like flipping a card edge-on) -> hold ->
  * shrink out (spinning away) -> fully hidden again.
+ *
+ * <p>{@code HudElement} (ordered HUD layers) only exists on Fabric API from the 1.21.8 node onward
+ * (see UnusualAchievementsClient); 1.21.1-1.21.5 register this class's render(...) directly as a
+ * {@code HudRenderCallback} method reference instead, so it does not implement anything there.
  */
+//? if >=1.21.6 {
 public final class UnlockDotHudElement implements HudElement {
+//? } else {
+/*public final class UnlockDotHudElement {
+*///? }
 	private static final int BASE_SIZE = 7;
 	// Vanilla hotbar is always 182 GUI-scaled px wide and horizontally centered, so its right edge
 	// is a stable anchor regardless of window size - unlike screen-edge anchoring, this keeps the
@@ -51,12 +66,23 @@ public final class UnlockDotHudElement implements HudElement {
 	 * crash blamed on whatever mod sits above us in the HUD chain, so the whole body is contained
 	 * and a failing overlay simply stops drawing.
 	 */
+	//? if >=26.2 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	//? } elif >=1.21.6 {
+	/*@Override
+	public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+	*///? } else {
+	/*public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+	*///? }
 		Guard.run(EXTRACT_SITE, () -> extract(graphics));
 	}
 
+	//? if >=26.2 {
 	private void extract(GuiGraphicsExtractor graphics) {
+	//? } else {
+	/*private void extract(GuiGraphics graphics) {
+	*///? }
 		if (!ModConfigManager.get().overlayEnabled) {
 			return;
 		}
@@ -140,14 +166,18 @@ public final class UnlockDotHudElement implements HudElement {
 		}
 	}
 
+	//? if >=26.2 {
 	private void drawHint(GuiGraphicsExtractor graphics, int cx, int y, int windowWidth, int alpha) {
+	//? } else {
+	/*private void drawHint(GuiGraphics graphics, int cx, int y, int windowWidth, int alpha) {
+	*///? }
 		Font font = Minecraft.getInstance().font;
 		Component hint = Component.translatable("hud.unusualachievements.hint_open_card",
 			ModKeyBindings.openCardKeyLabel());
 		// Centred under the mark - but at this height the line runs through the hotbar's band, so it
 		// is never allowed to slide left past the hotbar's right edge; the clear space is all to the right.
 		int x = Math.max(cx - font.width(hint) / 2, windowWidth / 2 + HOTBAR_HALF_WIDTH + 4);
-		graphics.text(font, hint, x, y, (alpha << 24) | 0xFFFFFF);
+		ClientCompat.text(graphics, font, hint, x, y, (alpha << 24) | 0xFFFFFF);
 	}
 
 	private static float breathe(long elapsedInHold) {
@@ -163,27 +193,29 @@ public final class UnlockDotHudElement implements HudElement {
 		return 1f + c3 * p * p * p + c1 * p * p;
 	}
 
+	//? if >=26.2 {
 	private void drawDot(GuiGraphicsExtractor graphics, int cx, int cy, float scaleX, float scaleY, float rotation, int color) {
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(cx, cy);
-		graphics.pose().rotate(rotation);
-		graphics.pose().scale(scaleX, scaleY);
+	//? } else {
+	/*private void drawDot(GuiGraphics graphics, int cx, int cy, float scaleX, float scaleY, float rotation, int color) {
+	*///? }
+		ClientCompat.pushTransform(graphics, cx, cy, rotation, scaleX, scaleY);
 		int half = BASE_SIZE / 2;
 		int outlineAlpha = (color >>> 24) & 0xFF;
 		// A thin dark outline reads much cleaner at this size than a flat, edgeless color fill.
 		graphics.fill(-half - 1, -half - 1, half + 1, half + 1, (outlineAlpha << 24) | 0x2B1900);
 		graphics.fill(-half, -half, half, half, color);
-		graphics.pose().popMatrix();
+		ClientCompat.pop(graphics);
 	}
 
+	//? if >=26.2 {
 	private void drawExclaim(GuiGraphicsExtractor graphics, Font font, int cx, int cy, float scaleX, float scaleY, float rotation, int color) {
+	//? } else {
+	/*private void drawExclaim(GuiGraphics graphics, Font font, int cx, int cy, float scaleX, float scaleY, float rotation, int color) {
+	*///? }
 		Component mark = Component.literal("!").withStyle(ChatFormatting.BOLD);
 		int textWidth = font.width(mark);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(cx, cy);
-		graphics.pose().rotate(rotation);
-		graphics.pose().scale(scaleX * EXCLAIM_SIZE_MULTIPLIER, scaleY * EXCLAIM_SIZE_MULTIPLIER);
-		graphics.text(font, mark, -textWidth / 2, -font.lineHeight / 2, color);
-		graphics.pose().popMatrix();
+		ClientCompat.pushTransform(graphics, cx, cy, rotation, scaleX * EXCLAIM_SIZE_MULTIPLIER, scaleY * EXCLAIM_SIZE_MULTIPLIER);
+		ClientCompat.text(graphics, font, mark, -textWidth / 2, -font.lineHeight / 2, color);
+		ClientCompat.pop(graphics);
 	}
 }

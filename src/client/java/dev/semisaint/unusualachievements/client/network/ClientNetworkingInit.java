@@ -1,5 +1,6 @@
 package dev.semisaint.unusualachievements.client.network;
 
+import dev.semisaint.unusualachievements.client.compat.ClientCompat;
 import dev.semisaint.unusualachievements.client.config.ModConfigManager;
 import dev.semisaint.unusualachievements.client.overlay.UnlockOverlayState;
 import dev.semisaint.unusualachievements.client.screen.AchievementCardScreen;
@@ -21,7 +22,7 @@ public final class ClientNetworkingInit {
 
 	public static void register() {
 		ClientPlayNetworking.registerGlobalReceiver(CardResponsePayload.TYPE, (payload, context) ->
-			Guard.run(CARD_RESPONSE_SITE, () -> context.client().gui.setScreen(new AchievementCardScreen(payload))));
+			Guard.run(CARD_RESPONSE_SITE, () -> ClientCompat.setScreen(context.client(), new AchievementCardScreen(payload))));
 
 		ClientPlayNetworking.registerGlobalReceiver(UnlockNotifyPayload.TYPE, (payload, context) -> Guard.run(UNLOCK_NOTIFY_SITE, () -> {
 			// Deliberately does NOT mark the hint as seen here - the overlay persists that only after

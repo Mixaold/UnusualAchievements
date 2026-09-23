@@ -3,9 +3,13 @@ package dev.semisaint.unusualachievements.fabric.registry;
 import dev.semisaint.unusualachievements.core.AchievementDefinition;
 import dev.semisaint.unusualachievements.core.AchievementId;
 import dev.semisaint.unusualachievements.core.AchievementRegistry;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+//? if >=1.21.11 {
+import net.minecraft.resources.Identifier;
+//? } else {
+/*import net.minecraft.resources.ResourceLocation;
+*///? }
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,12 +43,20 @@ public enum RarityBasis {
 	/** Distance stats are counted in centimetres. */
 	MINECART_METRES(Stats.MINECART_ONE_CM, "minecart_metres", 100, false);
 
+	//? if >=1.21.11 {
 	private final Identifier stat;
+	//? } else {
+	/*private final ResourceLocation stat;
+	*///? }
 	private final String key;
 	private final int divisor;
 	private final boolean percentable;
 
+	//? if >=1.21.11 {
 	RarityBasis(Identifier stat, String key, int divisor, boolean percentable) {
+	//? } else {
+	/*RarityBasis(ResourceLocation stat, String key, int divisor, boolean percentable) {
+	*///? }
 		this.stat = stat;
 		this.key = key;
 		this.divisor = divisor;
