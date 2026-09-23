@@ -70,6 +70,10 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(javaRelease)
+    // Cross-toolchain compiles (Java 21 nodes under the Java 25 Gradle daemon) always fork a worker
+    // JVM; capping its heap keeps it well inside this machine's fixed, easily-exhausted commit
+    // charge limit (see PC limits in the porting playbook) instead of taking Gradle's ~512m default.
+    options.forkOptions.memoryMaximumSize = "256m"
 }
 
 tasks.processResources {

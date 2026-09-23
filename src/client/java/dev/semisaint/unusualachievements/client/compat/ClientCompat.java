@@ -157,6 +157,20 @@ public final class ClientCompat {
 	                               int w, int h, int uWidth, int vHeight, int texWidth, int texHeight, int tint) {
 		graphics.blit(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, uWidth, vHeight, texWidth, texHeight, tint);
 	}
+	*///? } elif >=1.21.3 {
+	/*public static void blitTinted(GuiGraphics graphics, ResourceLocation id, int x, int y, float u, float v,
+	                               int w, int h, int uWidth, int vHeight, int texWidth, int texHeight, int tint) {
+		// 1.21.3-1.21.5's GuiGraphics.blit has no RenderPipeline yet (that lands at 1.21.6) but ALSO
+		// no longer takes a bare ResourceLocation as its first argument the way 1.21.1 does - it
+		// added a short-lived Function<ResourceLocation, RenderType> parameter instead (confirmed via
+		// javap: every blit() overload on 1.21.3/1.21.4/1.21.5 requires it, none of 1.21.1's
+		// plain-ResourceLocation overloads exist there). RenderType.guiTextured(ResourceLocation) is
+		// the matching factory (also confirmed via javap) - same tint-via-shader-color trick as
+		// 1.21.1 below, since this generation has no tint parameter either.
+		setShaderColorFromArgb(tint);
+		graphics.blit(net.minecraft.client.renderer.RenderType::guiTextured, id, x, y, u, v, w, h, uWidth, vHeight, texWidth, texHeight);
+		RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+	}
 	*///? } else {
 	/*public static void blitTinted(GuiGraphics graphics, ResourceLocation id, int x, int y, float u, float v,
 	                               int w, int h, int uWidth, int vHeight, int texWidth, int texHeight, int tint) {
