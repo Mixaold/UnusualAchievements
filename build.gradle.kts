@@ -76,6 +76,14 @@ tasks.withType<JavaCompile>().configureEach {
     options.forkOptions.memoryMaximumSize = "256m"
 }
 
+// Only the 1.21.1 node (MC 1.21-1.21.1) carries a mixin: it is compiled against Fabric API
+// 0.102.0+1.21, which has no ServerLivingEntityEvents.AFTER_DAMAGE, so LivingEntityDamageMixin
+// stands in for it (see docs/port-notes.md; BetterMobParticles hit the exact same gap and fixed it
+// the same way - down to this exact "no mixin config at all on other nodes" approach, adopted here
+// after that mod's own review flagged an always-present-but-empty mixin config as needless surface
+// area). Every other node ships NO mixin config at all - the same as the original 26.2 mod.
+val hasMixins = sc.current.version == "1.21.1"
+
 tasks.processResources {
     val props = mapOf(
         "id" to modId,
@@ -86,10 +94,18 @@ tasks.processResources {
         "loader" to fabricLoader,
         // Compiled against the LOWEST Fabric API in this node's range (see stonecutter.properties.toml
         // comments / dependency-table.md); the +mc suffix isn't part of the fabric.mod.json constraint.
-        "fabric_api_min" to fabricApi.substringBefore("+")
+        "fabric_api_min" to fabricApi.substringBefore("+"),
+        "compat_level" to if (javaRelease >= 25) "JAVA_25" else "JAVA_21",
+        // Whole "mixins" entry (incl. the leading newline) or nothing, so nodes without a mixin get
+        // exactly the original fabric.mod.json layout.
+        "mixins_entry" to if (hasMixins) "\n\t\"mixins\": [\n\t\t\"unusualachievements.mixins.json\"\n\t]," else ""
     )
     inputs.properties(props)
     filesMatching("fabric.mod.json") { expand(props) }
+    filesMatching("*.mixins.json") { expand(props) }
+    if (!hasMixins) {
+        exclude("unusualachievements.mixins.json")
+    }
 }
 
 tasks.jar {

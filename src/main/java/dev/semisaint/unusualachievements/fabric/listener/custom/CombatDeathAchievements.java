@@ -112,8 +112,15 @@ public final class CombatDeathAchievements {
 	public static void register() {
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> Guard.run(DEATH_SITE, () ->
 			onDeath(entity, damageSource)));
+		// Fabric API never shipped AFTER_DAMAGE for the fabric-api floor this node compiles against
+		// (0.102.0+1.21 - the lowest in the 1.21.1 node's >=1.21 <=1.21.1 range; later 1.21.1 builds
+		// such as 0.116.17+1.21.1 do have it, but requiring them would raise this node's Fabric API
+		// floor). LivingEntityDamageMixin reproduces it for this node only - see docs/port-notes.md
+		// and the mixin's own javadoc (same gap, same fix BetterMobParticles already used).
+		//? if >=1.21.2 {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> Guard.run(DAMAGE_SITE, () ->
 			onDamage(entity, source)));
+		//? }
 		ServerLivingEntityEvents.MOB_CONVERSION.register((original, converted, params) -> Guard.run(CONVERSION_SITE, () ->
 			onConversion(original, converted)));
 
@@ -206,6 +213,16 @@ public final class CombatDeathAchievements {
 			HAIRS_BREADTH_ARMED.mark(victim.getUUID(), level.getServer().getTickCount(), HAIRS_BREADTH_WINDOW_TICKS);
 		}
 	}
+
+	//? if <1.21.2 {
+	/*public static void mixinAfterDamage(LivingEntity victim, DamageSource source) {
+		// Entry point for the 1.21.1 node's LivingEntityDamageMixin (see docs/port-notes.md) - the
+		// same Guard.Site every other node's AFTER_DAMAGE listener already runs through, so a
+		// throwing achievement condition degrades identically (max 5 logs, then silenced) whether
+		// the hook came from Fabric API or from this mixin fallback.
+		Guard.run(DAMAGE_SITE, () -> onDamage(victim, source));
+	}
+	*///? }
 
 	private static void onDamage(LivingEntity victim, DamageSource source) {
 		if (!(victim.level() instanceof ServerLevel level)) {

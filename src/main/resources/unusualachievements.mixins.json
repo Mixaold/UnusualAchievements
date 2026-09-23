@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "dev.semisaint.unusualachievements.mixin",
+	"compatibilityLevel": "${compat_level}",
+	"mixins": [
+		"LivingEntityDamageMixin"
+	],
+	"client": [],
+	"server": [],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

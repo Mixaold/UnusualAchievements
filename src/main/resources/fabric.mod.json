@@ -17,7 +17,7 @@
 		"256": "assets/unusualachievements/icon.png",
 		"512": "assets/unusualachievements/icon_512.png"
 	},
-	"environment": "*",
+	"environment": "*",${mixins_entry}
 	"entrypoints": {
 		"main": [
 			"dev.semisaint.unusualachievements.UnusualAchievementsMod"

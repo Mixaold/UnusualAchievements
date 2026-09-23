@@ -257,6 +257,14 @@ public final class InteractionAchievements {
 	 * meaning ItemEvents.USE gives null. Getting this backwards is exactly the G22 regression this
 	 * whole method's original comment is about, just on the other side of the boundary - so the fallback
 	 * path deliberately mirrors onUseBlock/onUseEntity's "return PASS" pattern, not this method's own.
+	 *
+	 * <p>The 1.21.1 node needs a THIRD shape: on its fabric-api floor (0.102.0+1.21),
+	 * {@code UseItemCallback.interact} returns {@code InteractionResultHolder<ItemStack>}, not plain
+	 * {@code InteractionResult} - confirmed via javap; every fabric-api build from 0.106.1+1.21.2
+	 * onward (including every other node's floor) already returns plain InteractionResult. The
+	 * "didn't handle it" value there is {@code InteractionResultHolder.pass(heldItem)} (a real static
+	 * factory, verified via javap on the 1.21.1 node's own jar) - same PASS semantics as the other two
+	 * branches, just wrapped with the stack that was in hand.
 	 */
 	//? if >=1.21.11 {
 	private static InteractionResult onUseItem(Level level, Player player, InteractionHand hand) {
@@ -268,7 +276,7 @@ public final class InteractionAchievements {
 		});
 		return null;
 	}
-	//? } else {
+	//? } elif >=1.21.2 {
 	/*private static InteractionResult onUseItem(Player player, Level level, InteractionHand hand) {
 		Guard.run(USE_ITEM_SITE, () -> {
 			if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
@@ -277,6 +285,16 @@ public final class InteractionAchievements {
 			handleUseItem(serverPlayer, hand);
 		});
 		return InteractionResult.PASS;
+	}
+	*///? } else {
+	/*private static net.minecraft.world.InteractionResultHolder<ItemStack> onUseItem(Player player, Level level, InteractionHand hand) {
+		Guard.run(USE_ITEM_SITE, () -> {
+			if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+				return;
+			}
+			handleUseItem(serverPlayer, hand);
+		});
+		return net.minecraft.world.InteractionResultHolder.pass(player.getItemInHand(hand));
 	}
 	*///? }
 
