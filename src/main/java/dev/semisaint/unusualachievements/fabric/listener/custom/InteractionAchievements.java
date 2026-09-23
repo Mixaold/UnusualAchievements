@@ -20,13 +20,26 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.piglin.Piglin;
+import net.minecraft.world.entity.player.Player;
+// Entity subpackage nesting lands at the 1.21.11 node, not at 26.2 - see CombatDeathAchievements.java.
+//? if >=1.21.11 {
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.cow.MushroomCow;
 import net.minecraft.world.entity.animal.equine.TraderLlama;
-import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.monster.piglin.Piglin;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.player.Player;
+//? } else {
+/*import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.MushroomCow;
+import net.minecraft.world.entity.animal.horse.TraderLlama;
+import net.minecraft.world.entity.npc.Villager;
+*///? }
+//? if >=1.21.11 {
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+//? } else {
+/*import net.minecraft.world.entity.vehicle.AbstractMinecart;
+*///? }
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.DyeColor;
@@ -99,7 +112,11 @@ public final class InteractionAchievements {
 	public static void register() {
 		UseBlockCallback.EVENT.register(InteractionAchievements::onUseBlock);
 		UseEntityCallback.EVENT.register(InteractionAchievements::onUseEntity);
+		//? if >=1.21.11 {
 		net.fabricmc.fabric.api.event.player.ItemEvents.USE.register(InteractionAchievements::onUseItem);
+		//? } else {
+		/*net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register(InteractionAchievements::onUseItem);
+		*///? }
 		ServerEntityEvents.EQUIPMENT_CHANGE.register((entity, slot, previous, current) -> Guard.run(EQUIPMENT_SITE, () ->
 			onEquipmentChange(entity, slot)));
 		ServerTickEvents.END_SERVER_TICK.register(server -> Guard.run(POLL_SITE, () -> {
@@ -227,7 +244,21 @@ public final class InteractionAchievements {
 	 * returning ANY InteractionResult - PASS included - short-circuits and replaces vanilla's use()
 	 * entirely. Returning PASS here previously ate every right-click item use in the game (bows,
 	 * crossbows, food, everything) since vanilla's own handling never ran.
+	 *
+	 * <p><b>Version note (see docs/port-notes.md):</b> {@code net.fabricmc.fabric.api.event.player.ItemEvents}
+	 * itself does not exist before the 1.21.11 node's fabric-api (4.1.1+3b89ecf63e; the 1.21.10 node's
+	 * 4.0.35 has no such class - confirmed via javap/jar listing on both). Every earlier node falls
+	 * back to {@code UseItemCallback}, which - unlike ItemEvents.USE - IS an array-style callback in
+	 * the same family as UseBlockCallback/UseEntityCallback: it takes {@code (Player, Level,
+	 * InteractionHand)} (note the swapped Player/Level order vs ItemEvents.USE) and PASS is the
+	 * correct "didn't handle it" return there, exactly like the other two callbacks in this class -
+	 * returning null instead would very likely NOT compile (the interface returns InteractionResult,
+	 * not an optional/nullable type) and, if it somehow did, would not carry the same "fall through"
+	 * meaning ItemEvents.USE gives null. Getting this backwards is exactly the G22 regression this
+	 * whole method's original comment is about, just on the other side of the boundary - so the fallback
+	 * path deliberately mirrors onUseBlock/onUseEntity's "return PASS" pattern, not this method's own.
 	 */
+	//? if >=1.21.11 {
 	private static InteractionResult onUseItem(Level level, Player player, InteractionHand hand) {
 		Guard.run(USE_ITEM_SITE, () -> {
 			if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
@@ -237,6 +268,17 @@ public final class InteractionAchievements {
 		});
 		return null;
 	}
+	//? } else {
+	/*private static InteractionResult onUseItem(Player player, Level level, InteractionHand hand) {
+		Guard.run(USE_ITEM_SITE, () -> {
+			if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+				return;
+			}
+			handleUseItem(serverPlayer, hand);
+		});
+		return InteractionResult.PASS;
+	}
+	*///? }
 
 	/**
 	 * Fires when eating *starts*, not when it finishes a few ticks later - close enough for these
@@ -390,7 +432,7 @@ public final class InteractionAchievements {
 		if (!(player.level() instanceof ServerLevel level)) {
 			return false;
 		}
-		return level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.minecart.AbstractMinecart.class,
+		return level.getEntitiesOfClass(AbstractMinecart.class,
 			player.getBoundingBox().inflate(MINECART_KIDNAPPING_RANGE),
 			minecart -> minecart.getFirstPassenger() instanceof Villager
 				&& minecart.getDeltaMovement().lengthSqr() > MINECART_MOVING_THRESHOLD_SQ).size() > 0;
