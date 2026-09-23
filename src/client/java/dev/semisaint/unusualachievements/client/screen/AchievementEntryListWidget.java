@@ -15,6 +15,21 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.List;
 
+/**
+ * <b>Row-height model differs by node (see docs/port-notes.md):</b> {@code ObjectSelectionList.Entry}
+ * was redesigned at the 1.21.10 node. 1.21.10/1.21.11/26.2 support a per-entry height
+ * ({@code addEntry(entry, height)}) and content-relative accessors (getX/getY/getContentX/
+ * getContentY on the Entry itself). 1.21.1-1.21.8 (confirmed via javap on all of them) only have
+ * {@code addEntry(entry)} - one fixed {@code itemHeight} for the WHOLE list, baked into
+ * {@code AbstractSelectionList}'s constructor and used directly by both row-position math
+ * ({@code getRowTop(index) = getY()+4-scroll+index*itemHeight}, bytecode-verified) and, per Guard
+ * G6, by wheel-scroll distance ({@code scrollAmount -= delta*itemHeight/2}, also bytecode-verified) -
+ * so passing 0 there would silently repeat G6's exact bug on old nodes too. On those nodes every row
+ * uses the tallest entry's height (computed up front, since it must be known before calling
+ * super(...) - the first statement in the constructor cannot depend on `this`); shorter entries get
+ * blank space below them inside their row instead of a tightly-fitted plate. This is a real, minor
+ * visual difference from 1.21.10+ - flagged here for a runtime screenshot check, not a bug.
+ */
 public final class AchievementEntryListWidget extends ObjectSelectionList<AchievementEntryListWidget.Entry> {
 	/**
 	 * Rows size themselves (every addEntry() below passes its own height), so this only exists for the
@@ -26,6 +41,7 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 	 */
 	private static final int SCROLL_RATE_BASIS = 24;
 
+	//? if >=1.21.10 {
 	public AchievementEntryListWidget(
 		Minecraft minecraft, int x, int y, int width, int height,
 		List<CardResponsePayload.UnlockedEntry> entries, int totalPlayers
@@ -45,6 +61,21 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 			index++;
 		}
 	}
+	//? } else {
+	/*public AchievementEntryListWidget(
+		Minecraft minecraft, int x, int y, int width, int height,
+		List<CardResponsePayload.UnlockedEntry> entries, int totalPlayers
+	) {
+		super(minecraft, width, height, y, Entry.maxHeight(minecraft, entries, width, totalPlayers));
+		this.setX(x);
+		int wrapWidth = getRowWidth() - 14;
+		int index = 0;
+		for (CardResponsePayload.UnlockedEntry entry : entries) {
+			this.addEntry(new Entry(minecraft, entry, index, wrapWidth, totalPlayers));
+			index++;
+		}
+	}
+	*///? }
 
 	@Override
 	public int getRowWidth() {
@@ -163,6 +194,26 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 			return rowHeight;
 		}
 
+		// Only needed pre-1.21.10 (see the class javadoc): the list's single itemHeight must be known
+		// before super(...) runs, so this measures every entry's height the same way the constructor
+		// above does, without building the (heavier) real Entry objects.
+		//? if <1.21.10 {
+		/*static int maxHeight(Minecraft minecraft, List<CardResponsePayload.UnlockedEntry> entries, int listWidth, int totalPlayers) {
+			int wrapWidth = listWidth - 4 * SCROLLBAR_WIDTH - 8 - 14;
+			int max = 1;
+			for (CardResponsePayload.UnlockedEntry data : entries) {
+				int nameLines = minecraft.font.split(Component.literal(data.secretName()), wrapWidth).size();
+				int descLines = minecraft.font.split(Component.literal(data.secretDescription()), wrapWidth).size();
+				int flavorLines = data.flavorText().isEmpty() ? 0
+					: minecraft.font.split(Component.literal(data.flavorText()).withStyle(ChatFormatting.ITALIC), wrapWidth).size();
+				int rarityLines = buildRarity(minecraft, data, wrapWidth, totalPlayers).size();
+				int total = nameLines + descLines + flavorLines + rarityLines;
+				max = Math.max(max, total * minecraft.font.lineHeight + TEXT_TOP_PAD + TEXT_BOTTOM_PAD);
+			}
+			return max;
+		}
+		*///? }
+
 		/**
 		 * Stagger-in only. The rows used to mirror it as a stagger-out while the card faded away, but
 		 * the card now leaves the moment you ask it to, so there is no fade left to play that over.
@@ -170,10 +221,6 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 		//? if >=26.2 {
 		@Override
 		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
-		//? } else {
-		/*@Override
-		public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float a) {
-		*///? }
 			long elapsed = System.currentTimeMillis() - createdAtMs - index * STAGGER_DELAY_MS;
 			float t = clamp01(elapsed / (float) FADE_DURATION_MS);
 			if (t <= 0f) {
@@ -181,13 +228,39 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 			}
 			float alphaT = easeOutCubic(t);
 			int yOffset = (int) ((1f - alphaT) * SLIDE_DISTANCE);
-			draw(graphics, alphaT, yOffset);
+			draw(graphics, getX(), getY(), getWidth(), getHeight(), alphaT, yOffset);
 		}
+		//? } elif >=1.21.10 {
+		/*@Override
+		public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float a) {
+			long elapsed = System.currentTimeMillis() - createdAtMs - index * STAGGER_DELAY_MS;
+			float t = clamp01(elapsed / (float) FADE_DURATION_MS);
+			if (t <= 0f) {
+				return;
+			}
+			float alphaT = easeOutCubic(t);
+			int yOffset = (int) ((1f - alphaT) * SLIDE_DISTANCE);
+			draw(graphics, getX(), getY(), getWidth(), getHeight(), alphaT, yOffset);
+		}
+		*///? } else {
+		/*@Override
+		public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
+		                    int mouseX, int mouseY, boolean hovered, float partialTick) {
+			long elapsed = System.currentTimeMillis() - createdAtMs - this.index * STAGGER_DELAY_MS;
+			float t = clamp01(elapsed / (float) FADE_DURATION_MS);
+			if (t <= 0f) {
+				return;
+			}
+			float alphaT = easeOutCubic(t);
+			int yOffset = (int) ((1f - alphaT) * SLIDE_DISTANCE);
+			draw(graphics, left, top, width, height, alphaT, yOffset);
+		}
+		*///? }
 
 		//? if >=26.2 {
-		private void draw(GuiGraphicsExtractor graphics, float alphaT, int yOffset) {
+		private void draw(GuiGraphicsExtractor graphics, int x, int y, int width, int height, float alphaT, int yOffset) {
 		//? } else {
-		/*private void draw(GuiGraphics graphics, float alphaT, int yOffset) {
+		/*private void draw(GuiGraphics graphics, int x, int y, int width, int height, float alphaT, int yOffset) {
 		*///? }
 			int alpha = (int) (alphaT * 255);
 			ClientCompat.pushTranslate(graphics, 0, yOffset);
@@ -195,30 +268,31 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 			// One plate behind the whole achievement - title, description and flavour together - rather
 			// than a strip per line. The theme art underneath is busy enough that unbacked text sinks
 			// into it, and per-line strips would read as a barcode.
-			int left = getX() - 3;
-			int right = getX() + getWidth() + 3;
-			int top = getY();
-			int bottom = getY() + getHeight() - 2;
+			int left = x - 3;
+			int right = x + width + 3;
+			int top = y;
+			int bottom = y + height - 2;
 			graphics.fill(left, top, right, bottom, (alpha * PLATE_ALPHA / 255) << 24);
 			graphics.fill(left, top, right, top + 1, (alpha * PLATE_EDGE_ALPHA / 255) << 24 | 0xFFFFFF);
 
-			int y = getY() + TEXT_TOP_PAD;
-			y = drawLines(graphics, nameLines, y, (alpha << 24) | 0xFFD700);
-			y = drawLines(graphics, descLines, y, (alpha << 24) | 0xAAAAAA);
-			y = drawLines(graphics, flavorLines, y, (alpha << 24) | 0x8FA8B8);
-			drawLines(graphics, rarityLines, y, (alpha << 24) | 0x77A06B);
+			int contentX = x + 2;
+			int contentY = y + TEXT_TOP_PAD;
+			contentY = drawLines(graphics, nameLines, contentX, contentY, (alpha << 24) | 0xFFD700);
+			contentY = drawLines(graphics, descLines, contentX, contentY, (alpha << 24) | 0xAAAAAA);
+			contentY = drawLines(graphics, flavorLines, contentX, contentY, (alpha << 24) | 0x8FA8B8);
+			drawLines(graphics, rarityLines, contentX, contentY, (alpha << 24) | 0x77A06B);
 			ClientCompat.pop(graphics);
 		}
 
 		//? if >=26.2 {
-		private int drawLines(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int y, int color) {
+		private int drawLines(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int x, int y, int color) {
 		//? } else {
-		/*private int drawLines(GuiGraphics graphics, List<FormattedCharSequence> lines, int y, int color) {
+		/*private int drawLines(GuiGraphics graphics, List<FormattedCharSequence> lines, int x, int y, int color) {
 		*///? }
 			for (FormattedCharSequence line : lines) {
 				// Shadowed: rows sit directly on the card's theme art, and unshadowed text disappears
 				// into the busier ones (the bookshelf and the copper plate especially).
-				ClientCompat.text(graphics, minecraft.font, line, getContentX(), y, color, true);
+				ClientCompat.text(graphics, minecraft.font, line, x, y, color, true);
 				y += minecraft.font.lineHeight;
 			}
 			return y;

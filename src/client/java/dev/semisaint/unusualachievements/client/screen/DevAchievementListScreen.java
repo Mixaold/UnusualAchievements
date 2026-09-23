@@ -39,6 +39,10 @@ import java.util.List;
  *
  * <p>Click a row to force-unlock that achievement for QA (requires operator permission
  * server-side - see DevForceUnlockPayload).
+ *
+ * <p>See AchievementEntryListWidget's class javadoc for the row-height model split at the 1.21.10
+ * node (single fixed itemHeight pre-1.21.10 vs a real per-entry height from then on) - EntryList
+ * below follows the exact same pattern.
  */
 public final class DevAchievementListScreen extends Screen {
 	private static final int MARGIN = 20;
@@ -93,6 +97,7 @@ public final class DevAchievementListScreen extends Screen {
 		/** See AchievementEntryListWidget.SCROLL_RATE_BASIS - a 0 here silently disables wheel scrolling. */
 		private static final int SCROLL_RATE_BASIS = 24;
 
+		//? if >=1.21.10 {
 		EntryList(Minecraft minecraft, int width, int height, int y, java.util.Collection<AchievementDefinition> definitions, String locale) {
 			super(minecraft, width, height, y, SCROLL_RATE_BASIS);
 			int wrapWidth = getRowWidth() - 4;
@@ -101,6 +106,15 @@ public final class DevAchievementListScreen extends Screen {
 				addEntry(row, row.height());
 			}
 		}
+		//? } else {
+		/*EntryList(Minecraft minecraft, int width, int height, int y, java.util.Collection<AchievementDefinition> definitions, String locale) {
+			super(minecraft, width, height, y, Row.maxHeight(minecraft, definitions, width, locale));
+			int wrapWidth = getRowWidth() - 4;
+			for (AchievementDefinition definition : definitions) {
+				addEntry(new Row(minecraft, definition, locale, wrapWidth));
+			}
+		}
+		*///? }
 
 		@Override
 		public int getRowWidth() {
@@ -136,27 +150,62 @@ public final class DevAchievementListScreen extends Screen {
 				return rowHeight;
 			}
 
+			// Only needed pre-1.21.10 (see AchievementEntryListWidget's class javadoc): the list's
+			// single itemHeight must be known before super(...) runs.
+			//? if <1.21.10 {
+			/*static int maxHeight(Minecraft minecraft, java.util.Collection<AchievementDefinition> definitions, int listWidth, String locale) {
+				int wrapWidth = listWidth - 4 * SCROLLBAR_WIDTH - 8 - 4;
+				int max = 1;
+				for (AchievementDefinition definition : definitions) {
+					LocalizedText text = definition.textFor(locale);
+					String achievementId = definition.id().path();
+					int titleLines = minecraft.font.split(Component.literal("[" + achievementId + "] " + text.name()), wrapWidth).size();
+					int descLines = minecraft.font.split(Component.literal(text.description()), wrapWidth).size();
+					int conditionLines = minecraft.font.split(Component.literal(conditionText(definition.rule())), wrapWidth).size();
+					int total = titleLines + descLines + conditionLines;
+					max = Math.max(max, total * minecraft.font.lineHeight + 10);
+				}
+				return max;
+			}
+			*///? }
+
 			//? if >=26.2 {
 			@Override
 			public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
-			//? } else {
-			/*@Override
-			public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float a) {
-			*///? }
 				int titleColor = hovered ? 0xFFFFFFFF : 0xFFFFD700;
 				int y = getContentY();
-				y = drawLines(graphics, titleLines, y, titleColor);
-				y = drawLines(graphics, descLines, y, 0xFFAAAAAA);
-				drawLines(graphics, conditionLines, y, 0xFF77CCFF);
+				y = drawLines(graphics, titleLines, getContentX(), y, titleColor);
+				y = drawLines(graphics, descLines, getContentX(), y, 0xFFAAAAAA);
+				drawLines(graphics, conditionLines, getContentX(), y, 0xFF77CCFF);
 			}
+			//? } elif >=1.21.10 {
+			/*@Override
+			public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float a) {
+				int titleColor = hovered ? 0xFFFFFFFF : 0xFFFFD700;
+				int y = getContentY();
+				y = drawLines(graphics, titleLines, getContentX(), y, titleColor);
+				y = drawLines(graphics, descLines, getContentX(), y, 0xFFAAAAAA);
+				drawLines(graphics, conditionLines, getContentX(), y, 0xFF77CCFF);
+			}
+			*///? } else {
+			/*@Override
+			public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
+			                    int mouseX, int mouseY, boolean hovered, float partialTick) {
+				int titleColor = hovered ? 0xFFFFFFFF : 0xFFFFD700;
+				int y = top + 5;
+				y = drawLines(graphics, titleLines, left + 2, y, titleColor);
+				y = drawLines(graphics, descLines, left + 2, y, 0xFFAAAAAA);
+				drawLines(graphics, conditionLines, left + 2, y, 0xFF77CCFF);
+			}
+			*///? }
 
 			//? if >=26.2 {
-			private int drawLines(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int y, int color) {
+			private int drawLines(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int x, int y, int color) {
 			//? } else {
-			/*private int drawLines(GuiGraphics graphics, List<FormattedCharSequence> lines, int y, int color) {
+			/*private int drawLines(GuiGraphics graphics, List<FormattedCharSequence> lines, int x, int y, int color) {
 			*///? }
 				for (FormattedCharSequence line : lines) {
-					ClientCompat.text(graphics, minecraft.font, line, getContentX(), y, color);
+					ClientCompat.text(graphics, minecraft.font, line, x, y, color);
 					y += minecraft.font.lineHeight;
 				}
 				return y;
