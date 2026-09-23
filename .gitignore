@@ -64,8 +64,9 @@ tools/frames/
 tools/icon/
 tools/mockups/
 
-# local working notes - not part of the mod, kept out of the public repo (docs/port-notes.md is
-# force-tracked despite this pattern, same as BetterMobParticles)
+# local working notes - not part of the mod, kept out of the public repo. docs/port-notes.md is the
+# one exception (force-tracked, same as BetterMobParticles) - it's how a successor session resumes.
 
 HANDOFF.md
-docs/
+docs/*
+!docs/port-notes.md
