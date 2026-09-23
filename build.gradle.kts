@@ -1,0 +1,106 @@
+plugins {
+    // Applies EITHER net.fabricmc.fabric-loom-remap (obfuscated nodes) OR net.fabricmc.fabric-loom
+    // (unobfuscated nodes) automatically, based on comparing the active Stonecutter node's version
+    // against "26". See MINECRAFT - TestRig\docs\build-template.md Q1.
+    id("dev.kikugie.loom-back-compat")
+    id("maven-publish")
+}
+
+val modId = property("mod.id") as String
+val modName = property("mod.name") as String
+val modVersion = property("mod.version") as String
+
+val fabricLoader = property("deps.fabric_loader") as String
+val fabricApi: String = sc.properties["deps.fabric_api"]
+
+val mcCompat: String = sc.properties["mod.mc_compat"]
+val jarSuffix: String = sc.properties["mod.jar_suffix"]
+val javaVersionStr: String = sc.properties["mod.java_version"]
+val javaRelease = javaVersionStr.toInt()
+
+// Same threshold loom-back-compat itself uses (Stonecutter version >= 26 => unobfuscated).
+val unobfuscated = sc.current.version.substringBefore(".").toInt() >= 26
+
+version = "$modVersion+$jarSuffix"
+group = property("mod.group") as String
+base.archivesName.set(modId)
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:${sc.current.version}")
+
+    // Obfuscated (1.21.x) nodes need a mapping set to turn intermediary names back into
+    // net.minecraft.* names. Unobfuscated (26.x) nodes ship Mojang's real names already and must
+    // NOT declare a mappings() dependency.
+    if (!unobfuscated) {
+        mappings(loom.officialMojangMappings())
+    }
+
+    modImplementation("net.fabricmc:fabric-loader:$fabricLoader")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApi")
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        register(modId) {
+            sourceSet(sourceSets["main"])
+            sourceSet(sourceSets["client"])
+        }
+    }
+
+    runConfigs.all {
+        runDir = "../../run/${sc.current.version}"
+    }
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.toVersion(javaRelease)
+    targetCompatibility = JavaVersion.toVersion(javaRelease)
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(javaRelease))
+    }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.release.set(javaRelease)
+}
+
+tasks.processResources {
+    val props = mapOf(
+        "id" to modId,
+        "name" to modName,
+        "version" to modVersion,
+        "minecraft" to mcCompat,
+        "java" to ">=$javaRelease",
+        "loader" to fabricLoader,
+        // Compiled against the LOWEST Fabric API in this node's range (see stonecutter.properties.toml
+        // comments / dependency-table.md); the +mc suffix isn't part of the fabric.mod.json constraint.
+        "fabric_api_min" to fabricApi.substringBefore("+")
+    )
+    inputs.properties(props)
+    filesMatching("fabric.mod.json") { expand(props) }
+}
+
+tasks.jar {
+    from(rootProject.file("LICENSE")) {
+        rename { "${it}_$modId" }
+    }
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("mavenJava") {
+            from(components["java"])
+        }
+    }
+    repositories {
+        // Add repositories to publish to here.
+    }
+}

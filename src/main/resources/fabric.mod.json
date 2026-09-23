@@ -1,8 +1,8 @@
 {
 	"schemaVersion": 1,
-	"id": "unusualachievements",
+	"id": "${id}",
 	"version": "${version}",
-	"name": "Unusual Achievements",
+	"name": "${name}",
 	"description": "Adds 50 hidden achievements, shown on a card other players can read.",
 	"authors": [
 		"Mixaold"
@@ -27,9 +27,9 @@
 		]
 	},
 	"depends": {
-		"fabricloader": ">=0.19.3",
-		"minecraft": "~26.2",
-		"java": ">=25",
-		"fabric-api": "*"
+		"fabricloader": ">=${loader}",
+		"minecraft": "${minecraft}",
+		"java": "${java}",
+		"fabric-api": ">=${fabric_api_min}"
 	}
 }
