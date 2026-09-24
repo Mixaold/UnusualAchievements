@@ -88,7 +88,10 @@ public final class CombatDeathAchievements {
 	// Marked when a player hits an iron golem / a snowball hits a mob / a villager trade completes
 	// (the latter marked from InteractionAchievements) - each is a short window during which a
 	// specific follow-up death completes the achievement.
-	private static final TimedFlag<UUID> FRIENDLY_FIRE_ARMED = new TimedFlag<>();
+	private record GolemHit(UUID golem, UUID player) {
+	}
+
+	private static final TimedFlag<GolemHit> FRIENDLY_FIRE_ARMED = new TimedFlag<>();
 	private static final TimedFlag<UUID> SNOWBALLED = new TimedFlag<>();
 	private static final TimedFlag<UUID> HAIRS_BREADTH_ARMED = new TimedFlag<>();
 	static final TimedFlag<UUID> TRADE_BETRAYAL_ARMED = new TimedFlag<>();
@@ -259,9 +262,10 @@ public final class CombatDeathAchievements {
 		}
 		long currentTick = level.getServer().getTickCount();
 
-		// friendly_fire_apology, direction 1: player hit the golem - arm the return-swing window.
-		if (victim instanceof IronGolem golem && source.getEntity() instanceof ServerPlayer) {
-			FRIENDLY_FIRE_ARMED.mark(golem.getUUID(), currentTick, FRIENDLY_FIRE_WINDOW_TICKS);
+		// friendly_fire_apology, direction 1: player hit the golem - arm the return-swing window for
+		// exactly this golem and this player (direction 2 is in onDeath).
+		if (victim instanceof IronGolem golem && source.getEntity() instanceof ServerPlayer hitter) {
+			FRIENDLY_FIRE_ARMED.mark(new GolemHit(golem.getUUID(), hitter.getUUID()), currentTick, FRIENDLY_FIRE_WINDOW_TICKS);
 		}
 
 		// snowball_assassin: vanilla still runs a zero-damage hurt() for projectile knockback, so a
@@ -376,6 +380,24 @@ public final class CombatDeathAchievements {
 			UnlockDispatcher.unlock(elytraVictim, AchievementDefinitions.ELYTRA_DENIAL);
 		}
 		handleLightningFarmer(victim, damageSource, level);
+		// The three "... then die to it" achievements below are about the VICTIM, so they must not sit
+		// behind the attacker check further down. In the original 26.2 release they did (docs/review-1.md):
+		// anvil_of_regret could never unlock (a falling anvil's DamageSource names the FallingBlockEntity,
+		// never a player), friendly_fire_apology went to whoever KILLED a golem they had just hit, and
+		// own_tnt_death to anyone whose TNT killed anything, themselves or a passing cow.
+		if (victim instanceof ServerPlayer anvilVictim && damageSource.is(DamageTypes.FALLING_ANVIL)
+			&& ANVIL_ARMED.isActive(anvilVictim.getUUID(), currentTick)) {
+			UnlockDispatcher.unlock(anvilVictim, AchievementDefinitions.ANVIL_OF_REGRET);
+		}
+		// friendly_fire_apology, direction 2: the golem this player hit kills them inside the window.
+		if (victim instanceof ServerPlayer golemVictim && damageSource.getEntity() instanceof IronGolem golem
+			&& FRIENDLY_FIRE_ARMED.isActive(new GolemHit(golem.getUUID(), golemVictim.getUUID()), currentTick)) {
+			UnlockDispatcher.unlock(golemVictim, AchievementDefinitions.FRIENDLY_FIRE_APOLOGY);
+		}
+		if (victim instanceof ServerPlayer tntVictim && isExplosion(damageSource)
+			&& InteractionAchievements.OWN_TNT_ARMED.isActive(tntVictim.getUUID(), currentTick)) {
+			UnlockDispatcher.unlock(tntVictim, AchievementDefinitions.OWN_TNT_DEATH);
+		}
 		if (player == null) {
 			return;
 		}
@@ -390,15 +412,6 @@ public final class CombatDeathAchievements {
 		// requiring a real fall in progress makes this an actual trick shot, not incidental combat.
 		if (!player.onGround() && player.fallDistance >= FALLING_STAR_MIN_FALL_DISTANCE) {
 			UnlockDispatcher.unlock(player, AchievementDefinitions.FALLING_STAR);
-		}
-		if (damageSource.is(DamageTypes.FALLING_ANVIL) && ANVIL_ARMED.isActive(player.getUUID(), currentTick)) {
-			UnlockDispatcher.unlock(player, AchievementDefinitions.ANVIL_OF_REGRET);
-		}
-		if (victim instanceof IronGolem golem && FRIENDLY_FIRE_ARMED.isActive(golem.getUUID(), currentTick)) {
-			UnlockDispatcher.unlock(player, AchievementDefinitions.FRIENDLY_FIRE_APOLOGY);
-		}
-		if (isExplosion(damageSource) && InteractionAchievements.OWN_TNT_ARMED.isActive(player.getUUID(), currentTick)) {
-			UnlockDispatcher.unlock(player, AchievementDefinitions.OWN_TNT_DEATH);
 		}
 		if (victim instanceof Villager villager && TRADE_BETRAYAL_ARMED.isActive(villager.getUUID(), currentTick)) {
 			UnlockDispatcher.unlock(player, AchievementDefinitions.TRADE_BETRAYAL);
