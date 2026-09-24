@@ -102,6 +102,14 @@ public final class AboutScreen extends Screen {
 		}
 	}
 
+	// See AchievementCardScreen: on 1.21.1-1.21.5 Screen.render() begins with renderBackground(), which
+	// would blur and dim this panel after it was drawn. The background is drawn first instead.
+	//? if <1.21.6 {
+	/*@Override
+	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+	}
+	*///? }
+
 	//? if >=26.2 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
@@ -109,6 +117,9 @@ public final class AboutScreen extends Screen {
 	/*@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
 	*///? }
+		//? if <1.21.6 {
+		/*super.renderBackground(graphics, mouseX, mouseY, a);
+		*///? }
 		float alphaT;
 		if (closing) {
 			float t = Math.min(1f, (System.currentTimeMillis() - closeStartMs) / (float) CLOSE_MS);

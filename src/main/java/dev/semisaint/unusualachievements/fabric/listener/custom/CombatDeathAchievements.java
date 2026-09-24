@@ -7,6 +7,7 @@ import dev.semisaint.unusualachievements.fabric.listener.UnlockDispatcher;
 import dev.semisaint.unusualachievements.fabric.registry.AchievementDefinitions;
 import dev.semisaint.unusualachievements.util.Guard;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,6 +15,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -42,9 +44,12 @@ import net.minecraft.world.entity.npc.Villager;
 *///? }
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -52,7 +57,7 @@ import java.util.UUID;
 /**
  * Every achievement whose trigger is "an entity died" or "an entity took damage", clustered here
  * because they all hang off the same net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
- * class (AFTER_DEATH / AFTER_DAMAGE / MOB_CONVERSION). pyromancers_handshake lives here too - it is
+ * class (AFTER_DEATH / AFTER_DAMAGE / ALLOW_DAMAGE), plus mooshroom_lightning's bolt watch. pyromancers_handshake lives here too - it is
  * the original, already-shipped custom achievement, just relocated out of the single do-everything
  * CustomAchievementListener this cluster replaces.
  */
@@ -72,7 +77,8 @@ public final class CombatDeathAchievements {
 	private static final Guard.Site DEATH_SITE = new Guard.Site("combat death listener");
 	private static final Guard.Site DAMAGE_SITE = new Guard.Site("combat damage listener");
 	private static final Guard.Site ALLOW_DAMAGE_SITE = new Guard.Site("combat allow-damage listener");
-	private static final Guard.Site CONVERSION_SITE = new Guard.Site("mob conversion listener");
+	private static final Guard.Site LIGHTNING_LOAD_SITE = new Guard.Site("lightning bolt load listener");
+	private static final Guard.Site LIGHTNING_POLL_SITE = new Guard.Site("mooshroom lightning poll tick");
 	private static final Guard.Site ELYTRA_POLL_SITE = new Guard.Site("elytra deploy poll tick");
 	private static final Guard.Site DISCONNECT_SITE = new Guard.Site("combat disconnect cleanup");
 
@@ -103,6 +109,19 @@ public final class CombatDeathAchievements {
 	private static final TimedFlag<UUID> ELYTRA_JUST_DEPLOYED = new TimedFlag<>();
 	private static final long ELYTRA_DENIAL_WINDOW_TICKS = 40; // 2s
 
+	// mooshroom_lightning: a bolt flips a mooshroom's variant in place (MushroomCow.thunderHit ->
+	// setVariant, no conversion), so every freshly spawned bolt snapshots the mooshrooms it can reach
+	// and the next ticks look for one whose variant changed. Lives for a second at most; bolts hit
+	// within their first ticks.
+	private record MooshroomSnapshot(MushroomCow cow, Object variant) {
+	}
+
+	private record BoltWatch(ServerLevel level, long expiresAtTick, List<MooshroomSnapshot> mooshrooms) {
+	}
+
+	private static final List<BoltWatch> BOLT_WATCHES = new ArrayList<>();
+	private static final long BOLT_WATCH_TICKS = 20;
+
 	private static final RollingEventLog<UUID, Object> KILL_WEAPON_LOG = new RollingEventLog<>();
 	private static final RollingEventLog<UUID, UUID> BEE_STING_LOG = new RollingEventLog<>();
 
@@ -121,8 +140,17 @@ public final class CombatDeathAchievements {
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> Guard.run(DAMAGE_SITE, () ->
 			onDamage(entity, source)));
 		//? }
-		ServerLivingEntityEvents.MOB_CONVERSION.register((original, converted, params) -> Guard.run(CONVERSION_SITE, () ->
-			onConversion(original, converted)));
+		// mooshroom_lightning used to hang off MOB_CONVERSION, which lightning never fires for a
+		// mooshroom (its variant flips in place) while shearing one - a mooshroom -> cow conversion -
+		// does, so the achievement went to whoever stood near a pair of shears instead (bug in the
+		// original 26.2 release too; docs/review-1.md). Now watched from the bolt's side.
+		ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Guard.run(LIGHTNING_LOAD_SITE, () -> {
+			if (entity instanceof LightningBolt bolt) {
+				watchBolt(bolt, world);
+			}
+		}));
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> Guard.run(LIGHTNING_POLL_SITE, () ->
+			pollBoltWatches(server.getTickCount())));
 
 		// hairs_breadth_duel needs each combatant's health *before* the blow that might kill them -
 		// AFTER_DAMAGE/AFTER_DEATH already reflect post-hit (possibly clamped-to-zero) health, so this
@@ -195,6 +223,7 @@ public final class CombatDeathAchievements {
 		TRADE_BETRAYAL_ARMED.clearAll();
 		ANVIL_ARMED.clearAll();
 		ELYTRA_JUST_DEPLOYED.clearAll();
+		BOLT_WATCHES.clear();
 		WARDENS_THAT_HIT_PLAYER.clear();
 		SNOWBALL_THROWER.clear();
 		WAS_FALL_FLYING.clear();
@@ -262,14 +291,50 @@ public final class CombatDeathAchievements {
 		}
 	}
 
-	private static void onConversion(Mob original, Mob converted) {
-		// mooshroom_lightning: the only thing that ever flips a mooshroom's variant in vanilla is a
-		// lightning strike, so the conversion firing at all is already sufficient - no cause check.
-		if (!(original instanceof MushroomCow) || !(converted.level() instanceof ServerLevel level)) {
+	/**
+	 * A bolt strikes every living entity in AABB(x-3, y-3, z-3, x+3, y+9, z+3) (LightningBolt.tick) -
+	 * the snapshot box is one block wider so a mooshroom stepping in before the strike still counts.
+	 * Visual-only bolts strike nothing, so they can never flip a variant and never grant anything.
+	 */
+	private static void watchBolt(LightningBolt bolt, ServerLevel level) {
+		AABB reach = new AABB(bolt.getX() - 4, bolt.getY() - 4, bolt.getZ() - 4, bolt.getX() + 4, bolt.getY() + 10, bolt.getZ() + 4);
+		List<MooshroomSnapshot> mooshrooms = new ArrayList<>();
+		for (MushroomCow cow : level.getEntitiesOfClass(MushroomCow.class, reach)) {
+			mooshrooms.add(new MooshroomSnapshot(cow, cow.getVariant()));
+		}
+		if (!mooshrooms.isEmpty()) {
+			BOLT_WATCHES.add(new BoltWatch(level, level.getServer().getTickCount() + BOLT_WATCH_TICKS, mooshrooms));
+		}
+	}
+
+	private static void pollBoltWatches(long currentTick) {
+		if (BOLT_WATCHES.isEmpty()) {
 			return;
 		}
+		var watches = BOLT_WATCHES.iterator();
+		while (watches.hasNext()) {
+			BoltWatch watch = watches.next();
+			var snapshots = watch.mooshrooms().iterator();
+			while (snapshots.hasNext()) {
+				MooshroomSnapshot snapshot = snapshots.next();
+				MushroomCow cow = snapshot.cow();
+				if (cow.isRemoved()) {
+					snapshots.remove();
+				} else if (cow.getVariant() != snapshot.variant()) {
+					snapshots.remove();
+					onMooshroomStruck(watch.level(), cow);
+				}
+			}
+			if (watch.mooshrooms().isEmpty() || currentTick >= watch.expiresAtTick()) {
+				watches.remove();
+			}
+		}
+	}
+
+	/** mooshroom_lightning: everyone within 8 blocks of the mooshroom whose variant the bolt flipped. */
+	private static void onMooshroomStruck(ServerLevel level, MushroomCow cow) {
 		for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
-			if (player.level() == level && player.distanceToSqr(converted) <= 64.0) {
+			if (player.level() == level && player.distanceToSqr(cow) <= 64.0) {
 				UnlockDispatcher.unlock(player, AchievementDefinitions.MOOSHROOM_LIGHTNING);
 			}
 		}

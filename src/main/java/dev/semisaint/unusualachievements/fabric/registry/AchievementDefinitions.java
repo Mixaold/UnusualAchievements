@@ -460,7 +460,7 @@ public final class AchievementDefinitions {
 					"Science can't explain it. Lightning can.")
 			),
 			"unthemed",
-			new CustomEventRule("witness a mooshroom variant conversion nearby")
+			new CustomEventRule("be within 8 blocks when lightning flips a mooshroom's variant")
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			LAST_INGOT_GAMBLE,

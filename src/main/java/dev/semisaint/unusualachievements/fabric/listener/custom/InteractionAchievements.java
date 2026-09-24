@@ -282,6 +282,14 @@ public final class InteractionAchievements {
 			if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
 				return;
 			}
+			// UseItemCallback runs at the HEAD of ServerPlayerGameMode.useItem, before vanilla's own
+			// spectator and item-cooldown gates; ItemEvents.USE wraps Item.use(), which vanilla only
+			// reaches past both (javap, ServerPlayerGameMode.useItem on 1.21.1/1.21.3/1.21.10/1.21.11).
+			// Same gates here, so a click on a chorus fruit still on its teleport cooldown does not
+			// count as eating one - exactly as on 1.21.11/26.2.
+			if (serverPlayer.isSpectator() || serverPlayer.getCooldowns().isOnCooldown(serverPlayer.getItemInHand(hand))) {
+				return;
+			}
 			handleUseItem(serverPlayer, hand);
 		});
 		return InteractionResult.PASS;
@@ -290,6 +298,10 @@ public final class InteractionAchievements {
 	/*private static net.minecraft.world.InteractionResultHolder<ItemStack> onUseItem(Player player, Level level, InteractionHand hand) {
 		Guard.run(USE_ITEM_SITE, () -> {
 			if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+				return;
+			}
+			// Vanilla's pre-Item.use() gates - see the >=1.21.2 branch. 1.21.1's cooldowns are per Item.
+			if (serverPlayer.isSpectator() || serverPlayer.getCooldowns().isOnCooldown(serverPlayer.getItemInHand(hand).getItem())) {
 				return;
 			}
 			handleUseItem(serverPlayer, hand);

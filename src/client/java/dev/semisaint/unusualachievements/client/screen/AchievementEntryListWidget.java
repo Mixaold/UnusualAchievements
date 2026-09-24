@@ -183,7 +183,7 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 			StringBuilder out = new StringBuilder();
 			for (int i = 0; i < digits.length(); i++) {
 				if (i > 0 && (digits.length() - i) % 3 == 0) {
-					out.append(' ');
+					out.append(' ');
 				}
 				out.append(digits.charAt(i));
 			}
@@ -253,7 +253,11 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 			}
 			float alphaT = easeOutCubic(t);
 			int yOffset = (int) ((1f - alphaT) * SLIDE_DISTANCE);
-			draw(graphics, left, top, width, height, alphaT, yOffset);
+			// Old-API geometry mapped onto the new one (javap 1.21.1/1.21.8 vs 1.21.10): here left =
+			// getRowLeft() = the new Entry.getX() + 2, top = getY() + 4 + i*itemHeight = the new
+			// Entry.getY() + 2, and height = itemHeight - 4 while the new Entry.getHeight() is the full
+			// row pitch. Undone here so plate and text land on the same pixels as on 1.21.10+/26.2.
+			draw(graphics, left - 2, top - 2, width, height + 4, alphaT, yOffset);
 		}
 		*///? }
 

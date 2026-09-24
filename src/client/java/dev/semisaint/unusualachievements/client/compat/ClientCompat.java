@@ -107,18 +107,30 @@ public final class ClientCompat {
 	}
 	//? } else {
 	/*public static void text(GuiGraphics graphics, Font font, Component text, int x, int y, int color, boolean shadow) {
+		if (invisible(color)) {
+			return;
+		}
 		graphics.drawString(font, text, x, y, color, shadow);
 	}
 
 	public static void text(GuiGraphics graphics, Font font, Component text, int x, int y, int color) {
+		if (invisible(color)) {
+			return;
+		}
 		graphics.drawString(font, text, x, y, color);
 	}
 
 	public static void text(GuiGraphics graphics, Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
+		if (invisible(color)) {
+			return;
+		}
 		graphics.drawString(font, text, x, y, color, shadow);
 	}
 
 	public static void text(GuiGraphics graphics, Font font, FormattedCharSequence text, int x, int y, int color) {
+		if (invisible(color)) {
+			return;
+		}
 		graphics.drawString(font, text, x, y, color);
 	}
 	*///? }
@@ -129,7 +141,27 @@ public final class ClientCompat {
 	}
 	//? } else {
 	/*public static void centeredText(GuiGraphics graphics, Font font, Component text, int x, int y, int color) {
+		if (invisible(color)) {
+			return;
+		}
 		graphics.drawCenteredString(font, text, x, y, color);
+	}
+	*///? }
+
+	// Every fading text in this mod passes its alpha in the colour's top byte and fades it down to 0.
+	// 26.2 and 1.21.6+ skip a string whose alpha is 0 (GuiGraphics.drawString: ARGB.alpha(color) == 0
+	// -> return, javap on 1.21.8/1.21.11/26.2). 1.21.1-1.21.5 do the opposite: Font.adjustColor turns
+	// any colour with (color & 0xFC000000) == 0 - alpha 0..3 - into fully OPAQUE (javap, 1.21.1 and
+	// 1.21.5), so every fade-out flashed its text back to full brightness on the last frames (and for
+	// the whole tick between "fade finished" and the screen switch). Skipping those draws is what
+	// 26.2 shows: nothing (alpha 0) or a practically invisible 1-3/255.
+	//? if <1.21.6 {
+	/*private static boolean invisible(int color) {
+		return (color & 0xFC000000) == 0;
+	}
+	*///? } elif <26.2 {
+	/*private static boolean invisible(int color) {
+		return false;
 	}
 	*///? }
 
@@ -137,10 +169,19 @@ public final class ClientCompat {
 
 	/**
 	 * Draws {@code id}'s (u,v)-(uWidth,vHeight) region scaled to (w,h) at (x,y), tinted by the packed
-	 * ARGB {@code tint}. 1.21.6+ has a direct RenderPipeline-based blit overload with a tint argument,
-	 * identical in shape to 26.2's; 1.21.1-1.21.5 has neither a pipeline nor a tint parameter, so the
-	 * tint is faked with a shader-color push/pop around the older 10-arg blit (verified present on
-	 * 1.21.1: {@code blit(ResourceLocation, x, y, width, height, u, v, uWidth, vHeight, texWidth, texHeight)}).
+	 * ARGB {@code tint}. Three generations (javap on every node's GuiGraphics):
+	 * <ul>
+	 *   <li>1.21.6+ and 26.2: RenderPipeline-based 13-arg blit with a tint argument.</li>
+	 *   <li>1.21.2-1.21.5: {@code blit(Function<ResourceLocation,RenderType>, id, x, y, u, v, w, h, uW, vH,
+	 *   texW, texH, int color)} - the colour is written into every vertex, so it is the same tint. These
+	 *   draws are BATCHED (innerBlit only appends to GuiGraphics.bufferSource), so a
+	 *   RenderSystem.setShaderColor wrapped around the call does nothing to this quad; it lands on
+	 *   whatever batch the render-type switch happens to flush at that moment (review-1 finding 3).</li>
+	 *   <li>1.21.1: no colour parameter at all; blit draws immediately (BufferUploader.drawWithShader,
+	 *   POSITION_TEX shader), so a shader colour does apply - but the blit leaves blending as it finds it,
+	 *   usually OFF after the preceding fill/text batch, so the alpha part of the tint (every fade) was
+	 *   ignored. Blending is switched on for the draw, the way vanilla's own faded blits do it.</li>
+	 * </ul>
 	 */
 	//? if >=26.2 {
 	public static void blitTinted(GuiGraphicsExtractor graphics, Identifier id, int x, int y, float u, float v,
@@ -160,27 +201,24 @@ public final class ClientCompat {
 	*///? } elif >=1.21.3 {
 	/*public static void blitTinted(GuiGraphics graphics, ResourceLocation id, int x, int y, float u, float v,
 	                               int w, int h, int uWidth, int vHeight, int texWidth, int texHeight, int tint) {
-		// 1.21.3-1.21.5's GuiGraphics.blit has no RenderPipeline yet (that lands at 1.21.6) but ALSO
-		// no longer takes a bare ResourceLocation as its first argument the way 1.21.1 does - it
-		// added a short-lived Function<ResourceLocation, RenderType> parameter instead (confirmed via
-		// javap: every blit() overload on 1.21.3/1.21.4/1.21.5 requires it, none of 1.21.1's
-		// plain-ResourceLocation overloads exist there). RenderType.guiTextured(ResourceLocation) is
-		// the matching factory (also confirmed via javap) - same tint-via-shader-color trick as
-		// 1.21.1 below, since this generation has no tint parameter either.
-		setShaderColorFromArgb(tint);
-		graphics.blit(net.minecraft.client.renderer.RenderType::guiTextured, id, x, y, u, v, w, h, uWidth, vHeight, texWidth, texHeight);
-		RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+		// 1.21.2-1.21.5: no RenderPipeline yet (1.21.6), and every blit() takes a
+		// Function<ResourceLocation, RenderType> first (RenderType::guiTextured is vanilla's own GUI
+		// factory). The trailing int is the vertex colour - the tint, natively.
+		graphics.blit(net.minecraft.client.renderer.RenderType::guiTextured, id, x, y, u, v, w, h, uWidth, vHeight, texWidth, texHeight, tint);
 	}
 	*///? } else {
 	/*public static void blitTinted(GuiGraphics graphics, ResourceLocation id, int x, int y, float u, float v,
 	                               int w, int h, int uWidth, int vHeight, int texWidth, int texHeight, int tint) {
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
 		setShaderColorFromArgb(tint);
 		graphics.blit(id, x, y, w, h, u, v, uWidth, vHeight, texWidth, texHeight);
 		RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+		RenderSystem.disableBlend();
 	}
 	*///? }
 
-	//? if <1.21.6 {
+	//? if <1.21.2 {
 	/*private static void setShaderColorFromArgb(int argb) {
 		float a = ((argb >>> 24) & 0xFF) / 255f;
 		float r = ((argb >> 16) & 0xFF) / 255f;
@@ -276,9 +314,14 @@ public final class ClientCompat {
 	}
 	*///? } else {
 	/*public static void drawPlayerFace(GuiGraphics graphics, Object skin, int x, int y, int size, int tint) {
+		// Immediate-mode blits (see blitTinted): the face layer is drawn with blending as found, so it
+		// has to be on for the fade-in's alpha to show; the hat layer turns it on/off by itself.
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
 		setShaderColorFromArgb(tint);
 		PlayerFaceRenderer.draw(graphics, (net.minecraft.client.resources.PlayerSkin) skin, x, y, size);
 		RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+		RenderSystem.disableBlend();
 	}
 	*///? }
 }

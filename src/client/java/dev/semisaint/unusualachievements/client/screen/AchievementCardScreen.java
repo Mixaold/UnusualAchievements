@@ -179,9 +179,25 @@ public final class AchievementCardScreen extends Screen {
 	/*@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
 	*///? }
+		// Vanilla's blur + dim goes UNDER the card, as it does on 26.2 - see renderBackground below.
+		//? if <1.21.6 {
+		/*super.renderBackground(graphics, mouseX, mouseY, a);
+		*///? }
 		float t = Math.min(1f, (System.currentTimeMillis() - openedAtMs) / (float) FADE_IN_MS);
 		renderContent(graphics, mouseX, mouseY, a, (int) (easeOutCubic(t) * 255));
 	}
+
+	// 1.21.1-1.21.5's Screen.render() starts with renderBackground() (blur + menu dim; javap: the
+	// first call in Screen.render on 1.21.1 and 1.21.5), and this screen calls super.render() only
+	// AFTER drawing its panel, theme art and title - so the whole card would be blurred and dimmed
+	// over. From 1.21.6 on (and on 26.2) vanilla draws the background itself, in its own pass, before
+	// render()/extractRenderState(). Same order here: drawn first by render() above, a no-op when
+	// super.render() asks for it again.
+	//? if <1.21.6 {
+	/*@Override
+	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+	}
+	*///? }
 
 	private static float easeOutCubic(float t) {
 		float p = 1f - t;

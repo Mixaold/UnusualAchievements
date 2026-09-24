@@ -192,10 +192,12 @@ public final class DevAchievementListScreen extends Screen {
 			public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
 			                    int mouseX, int mouseY, boolean hovered, float partialTick) {
 				int titleColor = hovered ? 0xFFFFFFFF : 0xFFFFD700;
-				int y = top + 5;
-				y = drawLines(graphics, titleLines, left + 2, y, titleColor);
-				y = drawLines(graphics, descLines, left + 2, y, 0xFFAAAAAA);
-				drawLines(graphics, conditionLines, left + 2, y, 0xFF77CCFF);
+				// Old-API (left, top) are exactly the new API's (getContentX(), getContentY()) - see
+				// AchievementEntryListWidget.Entry.render.
+				int y = top;
+				y = drawLines(graphics, titleLines, left, y, titleColor);
+				y = drawLines(graphics, descLines, left, y, 0xFFAAAAAA);
+				drawLines(graphics, conditionLines, left, y, 0xFF77CCFF);
 			}
 			*///? }
 
