@@ -242,13 +242,16 @@ explicitly. In priority order (most version-divergent first):
    old `render(index, top, left, width, height, ...)` arguments onto the new Entry geometry
    (`left - 2`, `top - 2`, `height + 4` for the card rows; `left`, `top` for the /uadev rows; javap on
    `getRowLeft`/`getRowTop`/`getFirstEntryY`), so plates and text sit on the same pixels; only the
-   uniform row pitch remains. **Fix 2 update:** the card list no longer has it. Runtime test 1's
-   screenshots showed an empty line under entries without a rarity line on 1.21–1.21.8. The ≤1.21.8
-   branch now passes `SCROLL_RATE_BASIS` as `itemHeight` and overrides every place vanilla uses it:
-   `getRowTop`/`getRowBottom`, `getMaxPosition` (1.21.1/1.21.3) / `contentHeight` (1.21.4+),
+   uniform row pitch remains. **Fix 2 update:** neither list has it any more. Runtime test 1's
+   screenshots showed an empty line under entries without a rarity line on 1.21–1.21.8. On ≤1.21.8
+   both lists now extend `VariableHeightSelectionList`, which exists only on those nodes; its file is
+   commented out by Stonecutter on 1.21.10+, and the lists get it through a conditional `extends`.
+   They pass `SCROLL_RATE_BASIS` as `itemHeight`, and the base class overrides every place vanilla
+   uses it: `getRowTop`/`getRowBottom`, `getMaxPosition` (1.21.1/1.21.3) / `contentHeight` (1.21.4+),
    `renderListItems`, `ensureVisible`, `getHovered`, and the click hit-test (`mouseClicked` on
-   1.21.1/1.21.3, `getChildAt` on 1.21.4+). All use each row's own height with 1.21.10's geometry
-   (`docs/fix-2.md`, P1). Only the `/uadev` list keeps the uniform pitch.
+   1.21.1/1.21.3, `getChildAt` on 1.21.4+). All of them use each row's own height with 1.21.10's
+   geometry (`docs/fix-2.md`, P1/P2). On 1.21.1/1.21.3 a click on a row never reaches vanilla's
+   fixed-pitch dispatch, because a `/uadev` row click force-unlocks.
 2. **HUD unlock indicator (`UnlockDotHudElement`)** - the gold-dot-to-red-`!` animation's rotation is
    implemented via genuinely different math per era (`Matrix3x2fStack.rotate(float)` vs
    `com.mojang.math.Axis.ZP.rotation(float)` fed through a 3D `PoseStack`, item 15) - both SHOULD
@@ -344,3 +347,10 @@ explicitly. In priority order (most version-divergent first):
   `onDeath` skipped every later check for that death. `own_tnt_death` could never unlock, and the
   attacker checks never ran for such kills. Now a null weapon counts as the direct entity's type, and
   every check in `onDeath`/`onDamage` has its own Guard (same site). Details: `docs/fix-2.md`.
+- **Self-kills counted as kills** (fix 2, E2). A player killed by their own arrow, TNT or crystal was
+  the "attacker" of their own death. So `falling_star`, `blind_marksman` and `hairs_breadth_duel`
+  could fire for it, and it counted toward `triple_kill`. Self-damage at half a heart also armed
+  `hairs_breadth_duel`, and `lightning_farmer` could credit the bolt's own victim. Every attacker-side
+  text is about killing something else. The attacker is now null when it is the victim; the
+  `hairs_breadth_duel` arming and the `lightning_farmer` candidate loop skip the victim. Victim-side
+  checks are unchanged.

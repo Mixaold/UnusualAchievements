@@ -37,7 +37,7 @@ Severity scale:
 | 6 | Low | G22 fallback: `UseItemCallback` fires before vanilla's spectator/cooldown gates; `ItemEvents.USE` fires after them | fixed |
 | 7 | Low | The U+2009 thin-space thousands separator became a normal space. This was the port's only behaviour change on 26.2 | fixed |
 | 8 | Low | 26.2 Fabric API floor raised from 0.158.0 (original) to 0.161.0 | fixed |
-| 9 | Low | Old list API (≤1.21.8): row plate 4 px short, text shifted 2–5 px; uniform row pitch | geometry fixed; card-list pitch fixed in fix 2 |
+| 9 | Low | Old list API (≤1.21.8): row plate 4 px short, text shifted 2–5 px; uniform row pitch | geometry fixed; pitch fixed in fix 2 (both lists) |
 | 10 | Low | 1.21–1.21.5 used the deprecated v0 `FabricKeyBinding`, based on the false claim that v1 only arrived with 1.21.6 | replaced |
 | 11 | Info | port-notes claims corrected: "AFTER_DAMAGE never shipped for 1.21/1.21.1", "no tint param before 1.21.6", keybinding modules | fixed (docs) |
 | 12 | Info | HUD dot on 1.21–1.21.5 is drawn via `HudRenderCallback` (TAIL of `Gui.render`); F1 (hide GUI) behaviour not proven equal to `HudElementRegistry.addLast` | rig item |
@@ -52,9 +52,11 @@ Severity scale:
 | D | Medium | `own_tnt_death` | Granted whenever your TNT killed anything (a cow will do), even if you survived | fixed |
 | E | High | `own_tnt_death`, plus every later death check for such kills | A player-credited kill dealt by something other than a held item or fired arrow/trident (own TNT, end crystal, hit-back fireball, snowball, potion, firework) threw an NPE in the `triple_kill` tracker. The one Guard around the death listener then skipped every later check for that death, so `own_tnt_death` could never unlock | fixed in fix 2 |
 
-E was found after this review, by runtime test 1 (13/13 pairs), and is fixed and documented in
-`docs/fix-2.md`, together with one port bug in the same pass (card-list row pitch on 1.21–1.21.8,
-item 9 below).
+| E2 | Low | attacker-side kill achievements (`falling_star`, `blind_marksman`, `hairs_breadth_duel`, `triple_kill`, `lightning_farmer`) | A player killed by their own arrow, TNT or crystal was treated as the killer of their own death. The attacker checks ran with the victim as the attacker, self-damage at half a heart armed `hairs_breadth_duel`, and `lightning_farmer` could credit the lightning's own victim | fixed in fix 2 |
+
+E was found after this review, by runtime test 1 (13/13 pairs). E2 was found while fixing E. Both are
+fixed and documented in `docs/fix-2.md`, together with two port bugs from the same passes: the
+row pitch of the card list and of the `/uadev` list on 1.21–1.21.8 (item 9 below).
 
 ### 1 (High) — background drawn over the mod's screens, 1.21–1.21.5
 **Evidence.** `javap -c Screen.render` shows that on 1.21.1 and 1.21.5 the first call (offset 6) is
@@ -170,10 +172,10 @@ port compiled against 0.161.0 and declared `>=0.161.0`.
   the 1.21.10+/26.2 pixels. The uniform row pitch (tallest entry) is a real API limit on ≤1.21.8,
   because `getEntryAtPosition` is final and pitch is hard-wired to `itemHeight`. **Accepted gap**:
   it is cosmetic, nothing is lost, and scrolling and clicking work.
-  **Superseded for the card list by fix 2** (`docs/fix-2.md`, P1). The rig screenshots showed the
-  empty line under entries without a rarity line. Every caller of the final method can be
-  overridden, so the card list on ≤1.21.8 now lays rows out by their own heights. The `/uadev` list
-  keeps the uniform pitch.
+  **Superseded by fix 2** (`docs/fix-2.md`, P1/P2). The rig screenshots showed the empty line under
+  entries without a rarity line. Every caller of the final method can be overridden. So on ≤1.21.8
+  both the card list and the `/uadev` list now lay rows out by their own heights, through a shared
+  `VariableHeightSelectionList` that exists only on those nodes.
 - **10, keybinding.** `fabric-key-binding-api-v1` is in every floor jar (0.102.0, 0.106.1, 0.119.4,
   0.128.2+1.21.5). v0 `FabricKeyBinding` produced the same `key.unusualachievements.open_card`, but
   it is deprecated and was an extra layer. All 1.21.x nodes now use

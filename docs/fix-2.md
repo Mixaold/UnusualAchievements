@@ -1,16 +1,19 @@
 # Fix 2 — Unusual Achievements multiversion port (1.21 … 1.21.11 + 26.2)
 
-Two defects found by runtime test 1 (`docs/runtime-test-1.md`) are fixed here, on branch
-`multiversion`. One is a bug of the 26.2 original, fixed on every node and listed separately as the
-user asked. The other is a port bug on the 1.21–1.21.8 jars. Nothing was launched. The evidence is
-`javap` on the Loom-mapped Minecraft jars in `.gradle\loom-cache` (plus the 26.2 sources jar), and the
-rig logs and screenshots of runtime test 1. The fix is verified by one 8-node build and the static
-link checker (see the end of this file). **The rig re-run is still pending.**
+Defects found by runtime test 1 (`docs/runtime-test-1.md`), plus two follow-ups found while fixing
+them, are fixed here on branch `multiversion`. E and E2 are bugs of the 26.2 original, fixed on every
+node and listed separately as the user asked. P1 and P2 are port bugs on the 1.21–1.21.8 jars.
+Nothing was launched. The evidence is `javap` on the Loom-mapped Minecraft jars in
+`.gradle\loom-cache` (plus the 26.2 sources jar), and the rig logs and screenshots of runtime test 1.
+The fixes are verified by an 8-node build and the static link checker (see the end of this file).
+**The rig re-run is still pending.**
 
 | # | Sev | Kind | Finding | Status |
 |---|---|---|---|---|
 | E | High | 26.2 original | A player-credited kill whose blow was not dealt by a held item or a fired arrow/trident (TNT, end crystal, fireball, snowball, potion, firework…) threw an NPE in the death listener. Every later check for that death was skipped, so `own_tnt_death` could never unlock | fixed |
+| E2 | Low | 26.2 original | A player killed by their own arrow, TNT etc. was treated as having killed someone: the attacker-side checks ran with the victim as the attacker (`falling_star`, `hairs_breadth_duel`, `triple_kill`, …), and `lightning_farmer` could go to the lightning's own victim | fixed |
 | P1 | Low | port | 1.21–1.21.8: every card-list row was as tall as the tallest entry, which left an empty line under entries without a rarity line | fixed |
+| P2 | Low | port | 1.21–1.21.8: the same in the `/uadev` developer list | fixed |
 
 ## E (High, 26.2 original) — death listener threw on kills without a weapon item
 
@@ -88,35 +91,82 @@ condition.
   vanilla value without a check.
 
 ### Containment decision
-**Split per check:** `onDeath` (19 checks: 18 achievement checks plus the warden-map cleanup) and
-`onDamage` (5 checks). **Left as they are:** the other
-listeners.
+**Split per check:** `onDeath` (18 achievement checks, plus the warden-map cleanup, which since E2
+also has its own guarded call on the self-kill path) and `onDamage` (5 checks). **Left as they are:**
+the other listeners.
 
 The death and damage listeners are the ones whose input is an arbitrary `DamageSource`, from vanilla
 or from any other mod. Its shape cannot be listed in advance, and this is where the real failure
-happened. Their checks are independent of each other, and `onDeath` is where one exception in the first check cost
-all 17 achievement checks after it.
+happened. Their checks are independent of each other, and in `onDeath` one exception in the first
+check cost all 17 achievement checks after it.
 
 Each check gets its own `Guard.run` with the **same** site (`combat death listener` /
 `combat damage listener`). So a failure is still logged at most 5 times per site per session, and the
-log line is unchanged. The outer `Guard.run` in `register()` stays; it now only covers the three
-lines before the first check. The prelude and the `if (player == null) return;` gate are unchanged,
-because a `return` inside a lambda would only leave that lambda.
+log line is unchanged. The outer `Guard.run` in `register()` stays; it now only covers the few
+lines before the first check. The prelude and the `if (player == null) return;` gate stay outside
+the guards, because a `return` inside a lambda would only leave that lambda.
 
 The other multi-check listeners read only the player's own state and vanilla values that are never
 null, and the audit found no unchecked nullable read in them. Splitting them would be churn without
 a demonstrated failure. They are the next candidates if a failure ever shows up there.
 
-### Not changed (separate, for a later decision)
-**Self-kills reach the attacker checks.** When the credited attacker is the victim, `player == victim`
-and the attacker block runs anyway. Two ways to get there: your own arrow falling back on you, and now
-also your own TNT, which used to die in the NPE. So `falling_star`, or `hairs_breadth_duel` at half a
-heart (ALLOW_DAMAGE arms it when "both" players are the same one), can be granted for killing
-yourself. The self-kill also counts toward `triple_kill`.
+## E2 (Low, 26.2 original) — dying by your own hand counted as a kill
 
-This comes from the 26.2 original and was already reachable with a self-shot arrow. It is a separate
-behaviour change and was not asked for here, so it is left alone. The rig's `own_tnt_death` scenario
-(standing on the ground, full health) meets none of those conditions.
+**What.** `onDeath` took the credited entity as the attacker even when it was the victim itself. A
+player killed by their own arrow falling back, their own TNT or a crystal they hit was therefore
+treated as having killed someone:
+- The self-kill was logged toward `triple_kill`.
+- The attacker block ran with attacker == victim. Three of its checks don't restrict what the victim
+  is, so they could fire for your own death: `falling_star` (dying while falling ≥ 4 blocks),
+  `blind_marksman` (an arrow while blind) and `hairs_breadth_duel`.
+- `hairs_breadth_duel` had a second hole on the damage side. `ALLOW_DAMAGE` armed it when the
+  "attacker" and the victim were the same player at half a heart. The self-kill then granted it to
+  yourself. Also, any other player who finished you off within the window got it without their own
+  health ever being checked.
+- `lightning_farmer` credits a nearby player on gold with a Channeling trident, because vanilla
+  doesn't record who summoned a bolt. Its candidate loop did not skip the victim, so being killed by
+  that lightning yourself could grant it.
+
+Before fix E the TNT path died in the NPE, but a self-shot arrow already reached all of this. Fix E
+makes it reachable through TNT and crystals too.
+
+**Achievement texts checked** (en_us; ru_ru says the same). Every attacker-side achievement is about
+killing something other than yourself:
+
+| Achievement | Text |
+|---|---|
+| `cavalry_duel` | "Kill a chicken jockey…" |
+| `blind_marksman` | "Kill a mob with a bow or crossbow shot…" |
+| `falling_star` | "Kill a mob mid-air…" |
+| `trade_betrayal` | "Kill a villager…" |
+| `warden_ghost` | "Deal the killing blow to a Warden…" |
+| `dragon_no_totem` | "Land the finishing blow on the Ender Dragon…" |
+| `naked_king` | "Kill the Wither…" |
+| `hairs_breadth_duel` | "Kill another player…" |
+| `triple_kill` | "Kill three mobs…" |
+| `lightning_farmer` | "…kill a mob with lightning…" |
+| `pyromancers_handshake` | "Punch a Creeper to death…" |
+
+None is meant to include yourself, so none was kept.
+
+**Fix** (`CombatDeathAchievements.java`, no version conditions):
+- **`onDeath`:** the attacker variable is now null when the credited player is the victim. So the
+  `triple_kill` tracker and the whole attacker block skip self-kills.
+  - The victim-side checks never read that variable and are unchanged: `own_tnt_death`,
+    `last_words`, `insurance_speedrun`, `anvil_of_regret`, `friendly_fire_apology`,
+    `elytra_denial`, `snowball_assassin`.
+  - The checks whose victim must be a creeper, zombie, villager, warden, dragon or wither could never
+    see a self-kill anyway, so nothing changes for them.
+  - The warden-encounter reset at the end of `onDeath` forgets which wardens hit a player once that
+    player is dead. It used to run for self-kills, and it still does (`forgetWardensIfDead` on the
+    credited player in the self-kill branch), so `warden_ghost`'s state behaves as before.
+- **`ALLOW_DAMAGE`** (`hairs_breadth_duel` arming): skipped when attacker == victim.
+- **`lightning_farmer`:** the victim is skipped as a candidate. Another nearby candidate can still
+  get it.
+- **`onDamage`:** no such pattern. Its player-attacker checks already require an iron golem or a
+  `Mob` as the victim, and a player is neither.
+
+**Versions.** All 8 nodes.
 
 ## P1 (Low, port) — card list rows padded to the tallest entry, 1.21–1.21.8
 
@@ -145,8 +195,11 @@ about 18 px at GUI scale 2 per short entry above it. 1.21.9+ and 26.2 fit each r
 - Review 1 (item 9) had accepted this as an API limit, because `getEntryAtPosition` is final. It is
   only an API limit if the callers of that method stay as they are. They can all be overridden.
 
-**Fix** (`AchievementEntryListWidget.java`, only under `//? if <1.21.10`; 1.21.10+ and 26.2 are
-unchanged):
+**Fix** (only on the old nodes; 1.21.10+ and 26.2 are unchanged). The code lives in
+`VariableHeightSelectionList.java`. That is a package-private base class which exists only on the
+≤1.21.8 nodes; its whole file is commented out by Stonecutter on 1.21.10+. `AchievementEntryListWidget`
+extends it there through a conditional `extends`, and supplies each row's height. The `/uadev` list
+(P2) uses the same class.
 - The old nodes now pass `SCROLL_RATE_BASIS` (24) as `itemHeight`, the same value 1.21.10+ passes as
   `defaultEntryHeight`. The wheel now moves 12 px per notch on every node; before, the old nodes
   moved half the tallest row.
@@ -157,9 +210,19 @@ unchanged):
     gives the same maximum scroll as 1.21.10.
   - `renderListItems`: vanilla's loop, passing each row's own height.
   - `ensureVisible`: 1.21.10's `scrollToEntry`.
-  - Hit-testing: `getHovered` (narration) and the click path. On 1.21.1/1.21.3 `mouseClicked` runs
-    vanilla first (it also owns the scrollbar drag), then moves focus to the row that is really under
-    the cursor. On 1.21.4–1.21.8 `getChildAt` answers from the same lookup.
+  - Hit-testing: `getHovered` (narration) and the click path. On 1.21.1/1.21.3, vanilla's
+    `mouseClicked` picks the row itself, by the fixed pitch (javap). So whenever either lookup (vanilla's
+    or ours) finds a row, the click is handled in the override with vanilla's own steps for that
+    branch: scrollbar state, the row's `mouseClicked`, focus handoff, drag. Everything else (the
+    scrollbar, outside the list, below the rows) goes to vanilla untouched. On 1.21.4–1.21.8 the only
+    row lookup on the click path is `getChildAt` (javap: `AbstractContainerWidget.mouseClicked` →
+    `updateScrolling` → `ContainerEventHandler.mouseClicked` → `getChildAt`), which answers from the
+    same lookup.
+
+    The first version of this (commit `f666d8e`) let vanilla dispatch first and then moved focus to
+    the right row. That was harmless on the card, whose rows only take focus. But on `/uadev` a row
+    click sends a force-unlock, so the wrong achievement would have been unlocked. It was replaced in
+    the P2 pass.
 - Every overridden signature was checked with javap on all 5 old nodes. `getMaxPosition` exists only
   on 1.21.1/1.21.3 and `contentHeight` from 1.21.4 on; `getScrollAmount` becomes `scrollAmount` at
   1.21.4; `getRowTop`/`getRowBottom` are protected on 1.21.1 and public later (overridden as public).
@@ -167,38 +230,67 @@ unchanged):
 
 **Versions.** Nodes 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8 (Minecraft 1.21 … 1.21.8).
 
-**Not changed.** The `/uadev` developer list (`DevAchievementListScreen.EntryList`) still uses the
-tallest-row pitch on the old nodes. It is a developer screen, not part of the card, and was not part
-of this finding.
+## P2 (Low, port) — `/uadev` list rows padded to the tallest entry, 1.21–1.21.8
+
+**What.** The developer list (`DevAchievementListScreen.EntryList`, opened with `/uadev`) had the same
+model as P1 on the old nodes: `super(..., Row.maxHeight(...))`, so every row was as tall as the tallest
+one. It is a developer screen, but each row is also the force-unlock button.
+
+**Fix.** The list extends `VariableHeightSelectionList` on the old nodes, like the card (P1), passes
+`SCROLL_RATE_BASIS` instead of the tallest row, and supplies each row's height. `Row.maxHeight` is
+gone. Two things differ from the card:
+- **Clicks have a side effect.** A row click sends `DevForceUnlockPayload` from the row's own
+  `mouseClicked`. That is why the 1.21.1/1.21.3 click override never lets vanilla dispatch a
+  row click by the fixed pitch (see P1). On 1.21.4–1.21.8, `getChildAt` returns the row actually under
+  the cursor.
+- **Hover colour.** The row's title turns white on hover. On the old API the `hovered` argument comes
+  from vanilla's fixed-pitch lookup (`renderWidget` → the final `getEntryAtPosition`). So the old-node
+  `render` asks the list's own `getHovered()` instead, the same lookup that clicks use.
+
+**Versions.** Nodes 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8 (Minecraft 1.21 … 1.21.8). 1.21.10+ and
+26.2 are unchanged.
 
 ## Build and link check
-- **Commits:** source in `f666d8e`; `dist/` jars and these docs in the commit after it.
-- **Build:** one Gradle invocation, all 8 nodes (`:1.21.1:build … :26.2:build --console=plain`,
-  `-Xmx2G` from `gradle.properties`, JDK 25) → `BUILD SUCCESSFUL`. The "Failed to parse
-  fabric.mod.json" lines at configuration time were already in the previous build's log
+- **Commits:**
+  - E + P1 source: `f666d8e`; its `dist/` jars and docs: `1e5898f`.
+  - E2 + P2 source (plus the P1 click change): `c4bd203`; its `dist/` jars and these docs: the commit
+    after it.
+- **Build:** one Gradle invocation per pass, all 8 nodes (`:1.21.1:build … :26.2:build --console=plain`,
+  `-Xmx2G` from `gradle.properties`, JDK 25) → `BUILD SUCCESSFUL` both times. The "Failed to parse
+  fabric.mod.json" lines at configuration time were already in the earlier build log
   (`build_review.log`), and are not new.
-- **javap on every new jar:** `killWeaponCategory` is present on all 8 jars. There are 31
-  `Guard.run` call sites in `CombatDeathAchievements` on every jar. `Entry.maxHeight` is gone.
-- **Old-list-API jars (1.21-1.21.1 … 1.21.6-1.21.8):** the list overrides were remapped to the
-  intermediary names of the vanilla methods they replace:
-  - `getRowTop`/`getRowBottom`: `method_25337`/`method_25319`.
-  - `renderListItems`: `method_25311`.
-  - `getMaxPosition`: `method_25317` (1.21.1/1.21.3). `contentHeight`: `method_44395` (1.21.4+).
-  - `mouseClicked`: `method_25402` (1.21.1/1.21.3). `getChildAt`: `method_19355` (1.21.4+).
-  - `getHovered` and `ensureVisible` override through javac bridges (`method_37019`, `method_25328`)
-    that call the specialised methods. The bridges carry no annotations.
-
-  The 1.21.9-1.21.10, 1.21.11 and 26.2 jars contain none of this.
+- **javap on every jar of the second build:**
+  - All 8 jars: `killWeaponCategory` is present, `forgetWardensIfDead` is present, and the new
+    attacker == victim reference checks are there (`checkHairsBreadthDuel`, `handleLightningFarmer`).
+  - `Entry.maxHeight` and `Row.maxHeight` are gone everywhere.
+  - Only the five old-API jars (1.21-1.21.1 … 1.21.6-1.21.8) contain `VariableHeightSelectionList`.
+    There, both lists extend it, and the `/uadev` row's old `render` asks the list's `getHovered()`.
+    Its overrides were remapped to the intermediary names of the vanilla methods they replace:
+    - `getRowTop`/`getRowBottom`: `method_25337`/`method_25319`.
+    - `renderListItems`: `method_25311`.
+    - `getMaxPosition`: `method_25317` (1.21.1/1.21.3). `contentHeight`: `method_44395` (1.21.4+).
+    - `mouseClicked`: `method_25402` (1.21.1/1.21.3). `getChildAt`: `method_19355` (1.21.4+).
+    - `getHovered` and `ensureVisible` override through javac bridges (`method_37019`,
+      `method_25328`) that call the generic methods.
+  - The 1.21.9-1.21.10, 1.21.11 and 26.2 jars have no such class. Their lists still extend
+    `ObjectSelectionList` directly.
 - **Link checker** (`MINECRAFT - TestRig\tools\linkcheck\linkcheck.ps1`), every jar against every
-  Minecraft version in its range, 13 pairs:
-  - 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10: 2 errors each.
-    Both are the documented, harmless annotation-only `MISSING_CLASS org/jetbrains/annotations/Nullable`
-    on the existing `getFocused` bridges of `AchievementEntryListWidget` and
-    `DevAchievementListScreen$EntryList`.
-  - 1.21.11 and 26.2: 0 errors.
-  - No warnings on any pair, and no other finding.
+  Minecraft version in its range, 13 pairs, on the second build:
+  - 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8: **1 error** each.
+  - 1.21.9, 1.21.10: **2 errors** each.
+  - 1.21.11, 26.2: **0 errors**.
+  - No warnings on any pair.
+
+  Every error is the documented, harmless annotation-only `MISSING_CLASS
+  org/jetbrains/annotations/Nullable`. javac copies it onto the `getFocused` covariant bridge
+  (`method_25399`). On the old jars that bridge now exists once, in the shared base class, instead of
+  once in each list, which is why the count went from 2 to 1 there. There is no other finding. The
+  first build had 2/2/0 on the same pairs, with the same only cause.
 - **Still to do:** the rig re-run.
   - `unusualachievements-extra`: `own_tnt_death` positive and negative. The negative now proves the
-    check ran and returned false.
+    check ran and returned false. `own_tnt_death` is victim-side, so E2 does not touch it.
   - The base scenario's `card-five-unlocks.png` on 1.21, 1.21.5 and 1.21.6: "Bell Ringer" should be
     back at y≈383, as on the 26.2 reference.
+  - `/uadev` (P2) cannot be driven by the rig (`runtime-test-1`, "Not automatable"). It needs a manual
+    look on an old-API version: rows hug their text, the hover colour follows the cursor, and a
+    click unlocks the row under the cursor.
