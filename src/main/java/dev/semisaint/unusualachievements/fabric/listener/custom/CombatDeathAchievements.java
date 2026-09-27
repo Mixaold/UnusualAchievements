@@ -239,6 +239,12 @@ public final class CombatDeathAchievements {
 		if (!(entity instanceof ServerPlayer victim) || !(source.getEntity() instanceof ServerPlayer attacker)) {
 			return;
 		}
+		// Hurting yourself at half a heart is not a duel. Arming on it also let ANY other player who
+		// finished this one off within the window get the achievement without their own health being
+		// checked (docs/fix-2.md).
+		if (attacker == victim) {
+			return;
+		}
 		if (!(victim.level() instanceof ServerLevel level)) {
 			return;
 		}
@@ -362,7 +368,13 @@ public final class CombatDeathAchievements {
 		if (!(victim.level() instanceof ServerLevel level)) {
 			return;
 		}
-		ServerPlayer player = damageSource.getEntity() instanceof ServerPlayer p ? p : null;
+		ServerPlayer creditedPlayer = damageSource.getEntity() instanceof ServerPlayer p ? p : null;
+		// The attacker. A player credited with their OWN death (own arrow falling back, own TNT, a
+		// crystal they hit) killed nothing: every attacker-side achievement reads "kill a mob / a
+		// villager / the Warden / the Wither / the Dragon / another player", and none is meant to
+		// include yourself. The original counted it anyway (docs/fix-2.md). The victim-side checks
+		// never read this variable.
+		ServerPlayer player = creditedPlayer != victim ? creditedPlayer : null;
 		long currentTick = level.getServer().getTickCount();
 
 		// Every check below runs in its own Guard (same site, so the same 5-log budget). They are
@@ -432,6 +444,9 @@ public final class CombatDeathAchievements {
 			}
 		});
 		if (player == null) {
+			// A self-kill still ends that player's life: keep the warden-encounter reset at the end of
+			// this method running for it, as it did before self-kills were excluded above.
+			Guard.run(DEATH_SITE, () -> forgetWardensIfDead(creditedPlayer));
 			return;
 		}
 		Guard.run(DEATH_SITE, () -> {
@@ -482,11 +497,13 @@ public final class CombatDeathAchievements {
 			}
 		});
 
-		Guard.run(DEATH_SITE, () -> {
-			if (player.isDeadOrDying() || player.getHealth() <= 0f) {
-				WARDENS_THAT_HIT_PLAYER.remove(player.getUUID());
-			}
-		});
+		Guard.run(DEATH_SITE, () -> forgetWardensIfDead(player));
+	}
+
+	private static void forgetWardensIfDead(ServerPlayer player) {
+		if (player != null && (player.isDeadOrDying() || player.getHealth() <= 0f)) {
+			WARDENS_THAT_HIT_PLAYER.remove(player.getUUID());
+		}
 	}
 
 	private static void handlePyromancersHandshake(Creeper creeper, DamageSource damageSource, ServerLevel level, long currentTick) {
@@ -516,6 +533,11 @@ public final class CombatDeathAchievements {
 			return;
 		}
 		for (ServerPlayer candidate : level.getServer().getPlayerList().getPlayers()) {
+			// "Kill a mob with lightning": the bolt that killed you was not your kill, even if you were
+			// standing on gold holding the trident. Another candidate nearby may still be the summoner.
+			if (candidate == victim) {
+				continue;
+			}
 			if (candidate.level() != level || candidate.distanceToSqr(victim) > LIGHTNING_FARMER_RANGE_SQ) {
 				continue;
 			}

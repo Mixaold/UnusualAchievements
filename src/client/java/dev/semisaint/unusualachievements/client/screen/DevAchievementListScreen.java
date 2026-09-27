@@ -42,7 +42,10 @@ import java.util.List;
  *
  * <p>See AchievementEntryListWidget's class javadoc for the row-height model split at the 1.21.10
  * node (single fixed itemHeight pre-1.21.10 vs a real per-entry height from then on) - EntryList
- * below follows the exact same pattern.
+ * below follows the exact same pattern. On the old nodes it extends the same
+ * VariableHeightSelectionList, so rows hug their own text there too instead of being padded to the
+ * tallest one (docs/fix-2.md, P2). That also makes the click that force-unlocks a row reach the row
+ * that is actually under the cursor.
  */
 public final class DevAchievementListScreen extends Screen {
 	private static final int MARGIN = 20;
@@ -93,7 +96,12 @@ public final class DevAchievementListScreen extends Screen {
 		return false;
 	}
 
-	private static final class EntryList extends ObjectSelectionList<EntryList.Row> {
+	private static final class EntryList
+	//? if >=1.21.10 {
+		extends ObjectSelectionList<EntryList.Row> {
+	//? } else {
+	/*	extends VariableHeightSelectionList<EntryList.Row> {
+	*///? }
 		/** See AchievementEntryListWidget.SCROLL_RATE_BASIS - a 0 here silently disables wheel scrolling. */
 		private static final int SCROLL_RATE_BASIS = 24;
 
@@ -108,11 +116,16 @@ public final class DevAchievementListScreen extends Screen {
 		}
 		//? } else {
 		/*EntryList(Minecraft minecraft, int width, int height, int y, java.util.Collection<AchievementDefinition> definitions, String locale) {
-			super(minecraft, width, height, y, Row.maxHeight(minecraft, definitions, width, locale));
+			super(minecraft, width, height, y, SCROLL_RATE_BASIS);
 			int wrapWidth = getRowWidth() - 4;
 			for (AchievementDefinition definition : definitions) {
 				addEntry(new Row(minecraft, definition, locale, wrapWidth));
 			}
+		}
+
+		@Override
+		protected int rowHeight(Row row) {
+			return row.height();
 		}
 		*///? }
 
@@ -150,25 +163,6 @@ public final class DevAchievementListScreen extends Screen {
 				return rowHeight;
 			}
 
-			// Only needed pre-1.21.10 (see AchievementEntryListWidget's class javadoc): the list's
-			// single itemHeight must be known before super(...) runs.
-			//? if <1.21.10 {
-			/*static int maxHeight(Minecraft minecraft, java.util.Collection<AchievementDefinition> definitions, int listWidth, String locale) {
-				int wrapWidth = listWidth - 4 * SCROLLBAR_WIDTH - 8 - 4;
-				int max = 1;
-				for (AchievementDefinition definition : definitions) {
-					LocalizedText text = definition.textFor(locale);
-					String achievementId = definition.id().path();
-					int titleLines = minecraft.font.split(Component.literal("[" + achievementId + "] " + text.name()), wrapWidth).size();
-					int descLines = minecraft.font.split(Component.literal(text.description()), wrapWidth).size();
-					int conditionLines = minecraft.font.split(Component.literal(conditionText(definition.rule())), wrapWidth).size();
-					int total = titleLines + descLines + conditionLines;
-					max = Math.max(max, total * minecraft.font.lineHeight + 10);
-				}
-				return max;
-			}
-			*///? }
-
 			//? if >=26.2 {
 			@Override
 			public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
@@ -191,7 +185,10 @@ public final class DevAchievementListScreen extends Screen {
 			/*@Override
 			public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
 			                    int mouseX, int mouseY, boolean hovered, float partialTick) {
-				int titleColor = hovered ? 0xFFFFFFFF : 0xFFFFD700;
+				// Not the `hovered` argument: vanilla works that out by the fixed pitch (renderWidget ->
+				// the final getEntryAtPosition), which no longer matches these variable-height rows.
+				// getHovered() is the list's own lookup (VariableHeightSelectionList).
+				int titleColor = EntryList.this.getHovered() == this ? 0xFFFFFFFF : 0xFFFFD700;
 				// Old-API (left, top) are exactly the new API's (getContentX(), getContentY()) - see
 				// AchievementEntryListWidget.Entry.render.
 				int y = top;

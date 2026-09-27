@@ -29,11 +29,16 @@ import java.util.List;
  * <p>The port first gave every row on those nodes the tallest entry's height. That left an empty
  * line under every entry without a rarity line - visibly different from 26.2 on the rig's card
  * screenshots (docs/fix-2.md). Now those nodes pass {@link #SCROLL_RATE_BASIS} as itemHeight, as
- * 1.21.10+ does, so it only sets the scroll rate, and the {@code <1.21.10} overrides below lay rows out
- * by their own heights exactly like 1.21.10+ does. That covers row position, content height,
- * rendering, scroll-into-view and hit-testing for hover and click.
+ * 1.21.10+ does, so it only sets the scroll rate. Their superclass, VariableHeightSelectionList
+ * (only on those nodes), lays rows out by their own heights exactly like 1.21.10+ does. That covers
+ * row position, content height, rendering, scroll-into-view and hit-testing for hover and click.
  */
-public final class AchievementEntryListWidget extends ObjectSelectionList<AchievementEntryListWidget.Entry> {
+public final class AchievementEntryListWidget
+//? if >=1.21.10 {
+	extends ObjectSelectionList<AchievementEntryListWidget.Entry> {
+//? } else {
+/*	extends VariableHeightSelectionList<AchievementEntryListWidget.Entry> {
+*///? }
 	/**
 	 * Rows size themselves (every addEntry() below passes its own height), so this only exists for the
 	 * one other thing the superclass derives from it: the scrollbar settings are built as
@@ -41,8 +46,8 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 	 * the wheel moves. Passing 0 here left scrollRate at 0, so mouseScrolled() scrolled by zero while
 	 * still reporting the event as handled: the bar rendered, arrow keys worked (they scroll via
 	 * scrollToEntry(), not scrollRate), and the wheel did nothing at all. On 1.21.1-1.21.8 it is the
-	 * list's itemHeight, and the overrides below leave it the same single use there (scroll rate =
-	 * itemHeight / 2), so the wheel moves 12 px per notch on every node.
+	 * list's itemHeight, and VariableHeightSelectionList leaves it the same single use there (scroll
+	 * rate = itemHeight / 2), so the wheel moves 12 px per notch on every node.
 	 */
 	private static final int SCROLL_RATE_BASIS = 24;
 
@@ -99,139 +104,10 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 		*///? }
 	}
 
-	// Variable row heights on the old list API, 1.21.1-1.21.8 nodes only (see the class javadoc).
-	// Everything vanilla derives from the fixed itemHeight is re-derived from the rows' own heights,
-	// with 1.21.10's geometry (javap, 1.21.10 getFirstEntryY / repositionEntries / contentHeight /
-	// scrollToEntry): row i starts at getY() + 2 + (heights of rows 0..i-1) - scroll. That is
-	// getRowTop(i) - 2 here, because the old API's getRowTop is 2 px lower and Entry.render() undoes
-	// that. Content height is the sum of the heights + 4. Each override keeps vanilla's own formula
-	// (javap 1.21.1 / 1.21.3 / 1.21.4 / 1.21.5 / 1.21.8) with itemHeight swapped out.
 	//? if <1.21.10 {
-	/*private Entry hoveredEntry;
-
-	private int rowOffset(int index) {
-		int offset = 0;
-		for (int i = 0; i < index; i++) {
-			offset += getEntry(i).height();
-		}
-		return offset;
-	}
-
-	@Override
-	public int getRowTop(int index) {
-		return getY() + 4 - (int) scrollOffset() + rowOffset(index) + headerHeight;
-	}
-
-	@Override
-	public int getRowBottom(int index) {
-		return getRowTop(index) + getEntry(index).height();
-	}
-
-	@Override
-	protected void renderListItems(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		// getEntryAtPosition() is final and fixed-pitch, so the hovered row (read by narration via
-		// getHovered()) is worked out here, from the same variable-height lookup clicks use.
-		this.hoveredEntry = isMouseOver(mouseX, mouseY) ? entryAtPosition(mouseX, mouseY) : null;
-		int left = getRowLeft();
-		int width = getRowWidth();
-		int count = getItemCount();
-		for (int i = 0; i < count; i++) {
-			int top = getRowTop(i);
-			int bottom = getRowBottom(i);
-			if (bottom >= getY() && top <= getBottom()) {
-				renderItem(graphics, mouseX, mouseY, partialTick, i, left, top, width, getEntry(i).height() - 4);
-			}
-		}
-	}
-
-	@Override
-	protected Entry getHovered() {
-		return hoveredEntry;
-	}
-
-	// Keyboard focus (arrow keys) scrolls the focused row into view - 1.21.10's scrollToEntry(): fully
-	// visible, minimal scroll.
-	@Override
-	protected void ensureVisible(Entry entry) {
-		int index = children().indexOf(entry);
-		if (index < 0) {
-			return;
-		}
-		int above = getRowTop(index) - getY() - 4;
-		if (above < 0) {
-			setScrollAmount(scrollOffset() + above);
-		}
-		int below = getBottom() - getRowTop(index) - entry.height();
-		if (below < 0) {
-			setScrollAmount(scrollOffset() - below);
-		}
-	}
-
-	private Entry entryAtPosition(double mouseX, double mouseY) {
-		int halfRow = getRowWidth() / 2;
-		int center = getX() + getWidth() / 2;
-		if (mouseX < center - halfRow || mouseX > center + halfRow) {
-			return null;
-		}
-		int y = (int) Math.floor(mouseY - getY()) - headerHeight + (int) scrollOffset() - 4;
-		if (y < 0) {
-			return null;
-		}
-		int count = getItemCount();
-		for (int i = 0; i < count; i++) {
-			Entry entry = getEntry(i);
-			y -= entry.height();
-			if (y < 0) {
-				return entry;
-			}
-		}
-		return null;
-	}
-	*///? }
-
-	//? if <1.21.4 {
-	/*private double scrollOffset() {
-		return getScrollAmount();
-	}
-
-	@Override
-	protected int getMaxPosition() {
-		return rowOffset(getItemCount()) + headerHeight;
-	}
-
-	// 1.21.1/1.21.3: mouseClicked() itself hit-tests with the fixed pitch (javap), and since
-	// ObjectSelectionList.Entry.mouseClicked() returns true it focuses and selects that row. Vanilla
-	// still runs first (it also owns the scrollbar-drag state); focus then moves to the row that is
-	// really under the cursor.
-	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		boolean handled = super.mouseClicked(mouseX, mouseY, button);
-		if (!isValidMouseClick(button) || !isMouseOver(mouseX, mouseY)) {
-			return handled;
-		}
-		Entry hit = entryAtPosition(mouseX, mouseY);
-		if (hit != null && getFocused() != hit) {
-			setFocused(hit);
-			setDragging(true);
-			return true;
-		}
-		return handled;
-	}
-	*///? } elif <1.21.10 {
-	/*private double scrollOffset() {
-		return scrollAmount();
-	}
-
-	@Override
-	protected int contentHeight() {
-		return rowOffset(getItemCount()) + headerHeight + 4;
-	}
-
-	// 1.21.4-1.21.8: mouse events find their row through getChildAt(), which calls the final,
-	// fixed-pitch getEntryAtPosition() (javap) - answered from the variable-height lookup instead.
-	@Override
-	public java.util.Optional<net.minecraft.client.gui.components.events.GuiEventListener> getChildAt(double mouseX, double mouseY) {
-		return java.util.Optional.ofNullable(entryAtPosition(mouseX, mouseY));
+	/*@Override
+	protected int rowHeight(Entry entry) {
+		return entry.height();
 	}
 	*///? }
 
