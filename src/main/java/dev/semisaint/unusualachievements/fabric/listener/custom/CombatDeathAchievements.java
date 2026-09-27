@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
@@ -262,37 +263,50 @@ public final class CombatDeathAchievements {
 		}
 		long currentTick = level.getServer().getTickCount();
 
+		// One Guard per check, same reasoning as onDeath: the checks are independent, so one that
+		// throws must not cost the others this hit.
+
 		// friendly_fire_apology, direction 1: player hit the golem - arm the return-swing window for
 		// exactly this golem and this player (direction 2 is in onDeath).
-		if (victim instanceof IronGolem golem && source.getEntity() instanceof ServerPlayer hitter) {
-			FRIENDLY_FIRE_ARMED.mark(new GolemHit(golem.getUUID(), hitter.getUUID()), currentTick, FRIENDLY_FIRE_WINDOW_TICKS);
-		}
+		Guard.run(DAMAGE_SITE, () -> {
+			if (victim instanceof IronGolem golem && source.getEntity() instanceof ServerPlayer hitter) {
+				FRIENDLY_FIRE_ARMED.mark(new GolemHit(golem.getUUID(), hitter.getUUID()), currentTick, FRIENDLY_FIRE_WINDOW_TICKS);
+			}
+		});
 
 		// snowball_assassin: vanilla still runs a zero-damage hurt() for projectile knockback, so a
 		// thrown-projectile hit shows up here even against a target the snowball can't truly harm.
-		if (source.is(DamageTypes.THROWN) && source.getEntity() instanceof ServerPlayer thrower && victim instanceof Mob) {
-			SNOWBALLED.mark(victim.getUUID(), currentTick, SNOWBALL_ASSASSIN_WINDOW_TICKS);
-			SNOWBALL_THROWER.put(victim.getUUID(), thrower.getUUID());
-		}
+		Guard.run(DAMAGE_SITE, () -> {
+			if (source.is(DamageTypes.THROWN) && source.getEntity() instanceof ServerPlayer thrower && victim instanceof Mob) {
+				SNOWBALLED.mark(victim.getUUID(), currentTick, SNOWBALL_ASSASSIN_WINDOW_TICKS);
+				SNOWBALL_THROWER.put(victim.getUUID(), thrower.getUUID());
+			}
+		});
 
 		// warden_ghost bookkeeping: remember every warden that has ever landed a hit on this player.
-		if (victim instanceof ServerPlayer player && source.getEntity() instanceof Warden warden) {
-			WARDENS_THAT_HIT_PLAYER.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(warden.getUUID());
-		}
+		Guard.run(DAMAGE_SITE, () -> {
+			if (victim instanceof ServerPlayer player && source.getEntity() instanceof Warden warden) {
+				WARDENS_THAT_HIT_PLAYER.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(warden.getUUID());
+			}
+		});
 
 		// buried_alive_escape: no extra state needed - AFTER_DAMAGE already fires post-application,
 		// so the entity's current health already reflects this hit.
-		if (victim instanceof ServerPlayer player && source.is(DamageTypes.IN_WALL)
-			&& player.getHealth() > 0f && player.getHealth() < 4f) {
-			UnlockDispatcher.unlock(player, AchievementDefinitions.BURIED_ALIVE_ESCAPE);
-		}
-
-		if (victim instanceof ServerPlayer stungPlayer && source.is(DamageTypes.STING) && source.getEntity() instanceof Bee bee) {
-			int distinctBees = BEE_STING_LOG.recordAndCountDistinct(stungPlayer.getUUID(), bee.getUUID(), currentTick, BEE_GAUNTLET_WINDOW_TICKS);
-			if (distinctBees >= BEE_GAUNTLET_DISTINCT_BEES && stungPlayer.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
-				UnlockDispatcher.unlock(stungPlayer, AchievementDefinitions.BEE_GAUNTLET);
+		Guard.run(DAMAGE_SITE, () -> {
+			if (victim instanceof ServerPlayer player && source.is(DamageTypes.IN_WALL)
+				&& player.getHealth() > 0f && player.getHealth() < 4f) {
+				UnlockDispatcher.unlock(player, AchievementDefinitions.BURIED_ALIVE_ESCAPE);
 			}
-		}
+		});
+
+		Guard.run(DAMAGE_SITE, () -> {
+			if (victim instanceof ServerPlayer stungPlayer && source.is(DamageTypes.STING) && source.getEntity() instanceof Bee bee) {
+				int distinctBees = BEE_STING_LOG.recordAndCountDistinct(stungPlayer.getUUID(), bee.getUUID(), currentTick, BEE_GAUNTLET_WINDOW_TICKS);
+				if (distinctBees >= BEE_GAUNTLET_DISTINCT_BEES && stungPlayer.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+					UnlockDispatcher.unlock(stungPlayer, AchievementDefinitions.BEE_GAUNTLET);
+				}
+			}
+		});
 	}
 
 	/**
@@ -351,91 +365,128 @@ public final class CombatDeathAchievements {
 		ServerPlayer player = damageSource.getEntity() instanceof ServerPlayer p ? p : null;
 		long currentTick = level.getServer().getTickCount();
 
+		// Every check below runs in its own Guard (same site, so the same 5-log budget). They are
+		// independent of each other, and with one Guard around the whole method a single throwing check
+		// silently cancelled every check after it for that death: triple_kill's tracker threw on every
+		// player-credited explosion, so own_tnt_death and the whole attacker block never ran for those
+		// (docs/fix-2.md). The Guard around onDeath in register() now only covers the lines above.
 		if (player != null) {
-			recordKillForTripleKill(player, damageSource, currentTick);
+			Guard.run(DEATH_SITE, () -> recordKillForTripleKill(player, damageSource, currentTick));
 		}
 
 		if (victim instanceof Creeper creeper) {
-			handlePyromancersHandshake(creeper, damageSource, level, currentTick);
+			Guard.run(DEATH_SITE, () -> handlePyromancersHandshake(creeper, damageSource, level, currentTick));
 		}
 		// last_words has no attacker requirement at all - falling, drowning, a zombie, anything
 		// qualifies as long as the death follows the chat message closely enough.
-		if (victim instanceof ServerPlayer lastWordsVictim && SocialAchievements.LAST_WORDS_ARMED.isActive(lastWordsVictim.getUUID(), currentTick)) {
-			UnlockDispatcher.unlock(lastWordsVictim, AchievementDefinitions.LAST_WORDS);
-		}
-		if (victim instanceof ServerPlayer insuredVictim && InteractionAchievements.INSURANCE_ARMED.isActive(insuredVictim.getUUID(), currentTick)) {
-			UnlockDispatcher.unlock(insuredVictim, AchievementDefinitions.INSURANCE_SPEEDRUN);
-		}
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof ServerPlayer lastWordsVictim && SocialAchievements.LAST_WORDS_ARMED.isActive(lastWordsVictim.getUUID(), currentTick)) {
+				UnlockDispatcher.unlock(lastWordsVictim, AchievementDefinitions.LAST_WORDS);
+			}
+		});
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof ServerPlayer insuredVictim && InteractionAchievements.INSURANCE_ARMED.isActive(insuredVictim.getUUID(), currentTick)) {
+				UnlockDispatcher.unlock(insuredVictim, AchievementDefinitions.INSURANCE_SPEEDRUN);
+			}
+		});
 		// snowball_assassin: fall damage carries no attacker, so this must be resolved independently
 		// of the `player` (attacker) variable, via whoever threw the snowball earlier.
-		if (damageSource.is(DamageTypes.FALL) && SNOWBALLED.isActive(victim.getUUID(), currentTick)) {
-			UUID throwerId = SNOWBALL_THROWER.get(victim.getUUID());
-			ServerPlayer thrower = throwerId != null ? level.getServer().getPlayerList().getPlayer(throwerId) : null;
-			if (thrower != null) {
-				UnlockDispatcher.unlock(thrower, AchievementDefinitions.SNOWBALL_ASSASSIN);
+		Guard.run(DEATH_SITE, () -> {
+			if (damageSource.is(DamageTypes.FALL) && SNOWBALLED.isActive(victim.getUUID(), currentTick)) {
+				UUID throwerId = SNOWBALL_THROWER.get(victim.getUUID());
+				ServerPlayer thrower = throwerId != null ? level.getServer().getPlayerList().getPlayer(throwerId) : null;
+				if (thrower != null) {
+					UnlockDispatcher.unlock(thrower, AchievementDefinitions.SNOWBALL_ASSASSIN);
+				}
 			}
-		}
-		if (victim instanceof ServerPlayer elytraVictim && damageSource.is(DamageTypes.FALL)
-			&& ELYTRA_JUST_DEPLOYED.isActive(elytraVictim.getUUID(), currentTick)) {
-			UnlockDispatcher.unlock(elytraVictim, AchievementDefinitions.ELYTRA_DENIAL);
-		}
-		handleLightningFarmer(victim, damageSource, level);
+		});
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof ServerPlayer elytraVictim && damageSource.is(DamageTypes.FALL)
+				&& ELYTRA_JUST_DEPLOYED.isActive(elytraVictim.getUUID(), currentTick)) {
+				UnlockDispatcher.unlock(elytraVictim, AchievementDefinitions.ELYTRA_DENIAL);
+			}
+		});
+		Guard.run(DEATH_SITE, () -> handleLightningFarmer(victim, damageSource, level));
 		// The three "... then die to it" achievements below are about the VICTIM, so they must not sit
 		// behind the attacker check further down. In the original 26.2 release they did (docs/review-1.md):
 		// anvil_of_regret could never unlock (a falling anvil's DamageSource names the FallingBlockEntity,
 		// never a player), friendly_fire_apology went to whoever KILLED a golem they had just hit, and
 		// own_tnt_death to anyone whose TNT killed anything, themselves or a passing cow.
-		if (victim instanceof ServerPlayer anvilVictim && damageSource.is(DamageTypes.FALLING_ANVIL)
-			&& ANVIL_ARMED.isActive(anvilVictim.getUUID(), currentTick)) {
-			UnlockDispatcher.unlock(anvilVictim, AchievementDefinitions.ANVIL_OF_REGRET);
-		}
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof ServerPlayer anvilVictim && damageSource.is(DamageTypes.FALLING_ANVIL)
+				&& ANVIL_ARMED.isActive(anvilVictim.getUUID(), currentTick)) {
+				UnlockDispatcher.unlock(anvilVictim, AchievementDefinitions.ANVIL_OF_REGRET);
+			}
+		});
 		// friendly_fire_apology, direction 2: the golem this player hit kills them inside the window.
-		if (victim instanceof ServerPlayer golemVictim && damageSource.getEntity() instanceof IronGolem golem
-			&& FRIENDLY_FIRE_ARMED.isActive(new GolemHit(golem.getUUID(), golemVictim.getUUID()), currentTick)) {
-			UnlockDispatcher.unlock(golemVictim, AchievementDefinitions.FRIENDLY_FIRE_APOLOGY);
-		}
-		if (victim instanceof ServerPlayer tntVictim && isExplosion(damageSource)
-			&& InteractionAchievements.OWN_TNT_ARMED.isActive(tntVictim.getUUID(), currentTick)) {
-			UnlockDispatcher.unlock(tntVictim, AchievementDefinitions.OWN_TNT_DEATH);
-		}
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof ServerPlayer golemVictim && damageSource.getEntity() instanceof IronGolem golem
+				&& FRIENDLY_FIRE_ARMED.isActive(new GolemHit(golem.getUUID(), golemVictim.getUUID()), currentTick)) {
+				UnlockDispatcher.unlock(golemVictim, AchievementDefinitions.FRIENDLY_FIRE_APOLOGY);
+			}
+		});
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof ServerPlayer tntVictim && isExplosion(damageSource)
+				&& InteractionAchievements.OWN_TNT_ARMED.isActive(tntVictim.getUUID(), currentTick)) {
+				UnlockDispatcher.unlock(tntVictim, AchievementDefinitions.OWN_TNT_DEATH);
+			}
+		});
 		if (player == null) {
 			return;
 		}
-		if (victim instanceof Zombie zombie && zombie.isBaby() && zombie.getVehicle() instanceof Chicken
-			&& player.getVehicle() instanceof Horse) {
-			UnlockDispatcher.unlock(player, AchievementDefinitions.CAVALRY_DUEL);
-		}
-		if (damageSource.is(DamageTypes.ARROW) && player.hasEffect(MobEffects.BLINDNESS)) {
-			UnlockDispatcher.unlock(player, AchievementDefinitions.BLIND_MARKSMAN);
-		}
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof Zombie zombie && zombie.isBaby() && zombie.getVehicle() instanceof Chicken
+				&& player.getVehicle() instanceof Horse) {
+				UnlockDispatcher.unlock(player, AchievementDefinitions.CAVALRY_DUEL);
+			}
+		});
+		Guard.run(DEATH_SITE, () -> {
+			if (damageSource.is(DamageTypes.ARROW) && player.hasEffect(MobEffects.BLINDNESS)) {
+				UnlockDispatcher.unlock(player, AchievementDefinitions.BLIND_MARKSMAN);
+			}
+		});
 		// Plain onGround()==false fired off routine jump-attacks (a single hop is airborne too) -
 		// requiring a real fall in progress makes this an actual trick shot, not incidental combat.
-		if (!player.onGround() && player.fallDistance >= FALLING_STAR_MIN_FALL_DISTANCE) {
-			UnlockDispatcher.unlock(player, AchievementDefinitions.FALLING_STAR);
-		}
-		if (victim instanceof Villager villager && TRADE_BETRAYAL_ARMED.isActive(villager.getUUID(), currentTick)) {
-			UnlockDispatcher.unlock(player, AchievementDefinitions.TRADE_BETRAYAL);
-		}
-		if (victim instanceof Warden warden) {
-			Set<UUID> hitBy = WARDENS_THAT_HIT_PLAYER.get(player.getUUID());
-			if (hitBy == null || !hitBy.contains(warden.getUUID())) {
-				UnlockDispatcher.unlock(player, AchievementDefinitions.WARDEN_GHOST);
+		Guard.run(DEATH_SITE, () -> {
+			if (!player.onGround() && player.fallDistance >= FALLING_STAR_MIN_FALL_DISTANCE) {
+				UnlockDispatcher.unlock(player, AchievementDefinitions.FALLING_STAR);
 			}
-		}
-		if (victim instanceof EnderDragon && player.getHealth() <= 1f
-			&& !player.getInventory().contains(stack -> stack.is(Items.TOTEM_OF_UNDYING))) {
-			UnlockDispatcher.unlock(player, AchievementDefinitions.DRAGON_NO_TOTEM);
-		}
-		if (victim instanceof WitherBoss && isBareOfArmor(player)) {
-			UnlockDispatcher.unlock(player, AchievementDefinitions.NAKED_KING);
-		}
-		if (victim instanceof ServerPlayer victimPlayer && HAIRS_BREADTH_ARMED.isActive(victimPlayer.getUUID(), currentTick)) {
-			UnlockDispatcher.unlock(player, AchievementDefinitions.HAIRS_BREADTH_DUEL);
-		}
+		});
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof Villager villager && TRADE_BETRAYAL_ARMED.isActive(villager.getUUID(), currentTick)) {
+				UnlockDispatcher.unlock(player, AchievementDefinitions.TRADE_BETRAYAL);
+			}
+		});
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof Warden warden) {
+				Set<UUID> hitBy = WARDENS_THAT_HIT_PLAYER.get(player.getUUID());
+				if (hitBy == null || !hitBy.contains(warden.getUUID())) {
+					UnlockDispatcher.unlock(player, AchievementDefinitions.WARDEN_GHOST);
+				}
+			}
+		});
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof EnderDragon && player.getHealth() <= 1f
+				&& !player.getInventory().contains(stack -> stack.is(Items.TOTEM_OF_UNDYING))) {
+				UnlockDispatcher.unlock(player, AchievementDefinitions.DRAGON_NO_TOTEM);
+			}
+		});
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof WitherBoss && isBareOfArmor(player)) {
+				UnlockDispatcher.unlock(player, AchievementDefinitions.NAKED_KING);
+			}
+		});
+		Guard.run(DEATH_SITE, () -> {
+			if (victim instanceof ServerPlayer victimPlayer && HAIRS_BREADTH_ARMED.isActive(victimPlayer.getUUID(), currentTick)) {
+				UnlockDispatcher.unlock(player, AchievementDefinitions.HAIRS_BREADTH_DUEL);
+			}
+		});
 
-		if (player.isDeadOrDying() || player.getHealth() <= 0f) {
-			WARDENS_THAT_HIT_PLAYER.remove(player.getUUID());
-		}
+		Guard.run(DEATH_SITE, () -> {
+			if (player.isDeadOrDying() || player.getHealth() <= 0f) {
+				WARDENS_THAT_HIT_PLAYER.remove(player.getUUID());
+			}
+		});
 	}
 
 	private static void handlePyromancersHandshake(Creeper creeper, DamageSource damageSource, ServerLevel level, long currentTick) {
@@ -490,12 +541,41 @@ public final class CombatDeathAchievements {
 	}
 
 	private static void recordKillForTripleKill(ServerPlayer player, DamageSource damageSource, long currentTick) {
-		ItemStack weapon = damageSource.getWeaponItem();
-		Object category = weapon.isEmpty() ? "hand" : weapon.getItem();
+		Object category = killWeaponCategory(damageSource);
+		if (category == null) {
+			return;
+		}
 		int distinct = KILL_WEAPON_LOG.recordAndCountDistinct(player.getUUID(), category, currentTick, TRIPLE_KILL_WINDOW_TICKS);
 		if (distinct >= TRIPLE_KILL_DISTINCT_WEAPONS) {
 			UnlockDispatcher.unlock(player, AchievementDefinitions.TRIPLE_KILL);
 		}
+	}
+
+	/**
+	 * triple_kill's "weapon type" for one kill, or null if nothing can be named.
+	 *
+	 * <p>DamageSource.getWeaponItem() is the DIRECT entity's weapon: the held item for a melee hit
+	 * (empty stack = fists, counted as "hand"), the bow or crossbow that fired an arrow, the trident
+	 * itself. It returns null - not an empty stack - when there is no direct entity, and when the
+	 * direct entity is not something that wields an item: base Entity.getWeaponItem() returns null
+	 * (javap on 1.21.1, 1.21.5, 1.21.11 and 26.2; only LivingEntity, Player, AbstractArrow and
+	 * ThrownTrident override it, and AbstractArrow's firedFromWeapon can itself be null). So a
+	 * player's primed TNT, deflected fireball, snowball, splash potion, firework rocket or end
+	 * crystal all give null here. The original code called isEmpty() on it and threw
+	 * (docs/fix-2.md).
+	 *
+	 * <p>Such a kill still counts: the thing that delivered the blow IS the weapon type, and a TNT kill
+	 * is as different from a sword kill as a punch is. So it is categorised by the direct entity's
+	 * type, which can never collide with an Item or with "hand". Several mobs killed by one blast
+	 * share that category and count once, as intended.
+	 */
+	private static Object killWeaponCategory(DamageSource damageSource) {
+		ItemStack weapon = damageSource.getWeaponItem();
+		if (weapon != null) {
+			return weapon.isEmpty() ? "hand" : weapon.getItem();
+		}
+		Entity direct = damageSource.getDirectEntity();
+		return direct != null ? direct.getType() : null;
 	}
 
 	private static boolean isExplosion(DamageSource source) {

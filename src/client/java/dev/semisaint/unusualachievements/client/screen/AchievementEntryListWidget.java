@@ -21,14 +21,17 @@ import java.util.List;
  * ({@code addEntry(entry, height)}) and content-relative accessors (getX/getY/getContentX/
  * getContentY on the Entry itself). 1.21.1-1.21.8 (confirmed via javap on all of them) only have
  * {@code addEntry(entry)} - one fixed {@code itemHeight} for the WHOLE list, baked into
- * {@code AbstractSelectionList}'s constructor and used directly by both row-position math
- * ({@code getRowTop(index) = getY()+4-scroll+index*itemHeight}, bytecode-verified) and, per Guard
- * G6, by wheel-scroll distance ({@code scrollAmount -= delta*itemHeight/2}, also bytecode-verified) -
- * so passing 0 there would silently repeat G6's exact bug on old nodes too. On those nodes every row
- * uses the tallest entry's height (computed up front, since it must be known before calling
- * super(...) - the first statement in the constructor cannot depend on `this`); shorter entries get
- * blank space below them inside their row instead of a tightly-fitted plate. This is a real, minor
- * visual difference from 1.21.10+ - flagged here for a runtime screenshot check, not a bug.
+ * {@code AbstractSelectionList}'s constructor and used directly by row-position math
+ * ({@code getRowTop(index) = getY()+4-scroll+index*itemHeight}), content height, hit-testing,
+ * scroll-into-view and, per Guard G6, wheel-scroll distance ({@code itemHeight/2}) - all
+ * bytecode-verified.
+ *
+ * <p>The port first gave every row on those nodes the tallest entry's height. That left an empty
+ * line under every entry without a rarity line - visibly different from 26.2 on the rig's card
+ * screenshots (docs/fix-2.md). Now those nodes pass {@link #SCROLL_RATE_BASIS} as itemHeight, as
+ * 1.21.10+ does, so it only sets the scroll rate, and the {@code <1.21.10} overrides below lay rows out
+ * by their own heights exactly like 1.21.10+ does. That covers row position, content height,
+ * rendering, scroll-into-view and hit-testing for hover and click.
  */
 public final class AchievementEntryListWidget extends ObjectSelectionList<AchievementEntryListWidget.Entry> {
 	/**
@@ -37,7 +40,9 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 	 * defaultSettings(defaultEntryHeight / 2), and that half becomes scrollRate - the pixels-per-notch
 	 * the wheel moves. Passing 0 here left scrollRate at 0, so mouseScrolled() scrolled by zero while
 	 * still reporting the event as handled: the bar rendered, arrow keys worked (they scroll via
-	 * scrollToEntry(), not scrollRate), and the wheel did nothing at all.
+	 * scrollToEntry(), not scrollRate), and the wheel did nothing at all. On 1.21.1-1.21.8 it is the
+	 * list's itemHeight, and the overrides below leave it the same single use there (scroll rate =
+	 * itemHeight / 2), so the wheel moves 12 px per notch on every node.
 	 */
 	private static final int SCROLL_RATE_BASIS = 24;
 
@@ -66,7 +71,7 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 		Minecraft minecraft, int x, int y, int width, int height,
 		List<CardResponsePayload.UnlockedEntry> entries, int totalPlayers
 	) {
-		super(minecraft, width, height, y, Entry.maxHeight(minecraft, entries, width, totalPlayers));
+		super(minecraft, width, height, y, SCROLL_RATE_BASIS);
 		this.setX(x);
 		int wrapWidth = getRowWidth() - 14;
 		int index = 0;
@@ -93,6 +98,142 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 		/*return this.getWidth() - 4 * SCROLLBAR_WIDTH - 8;
 		*///? }
 	}
+
+	// Variable row heights on the old list API, 1.21.1-1.21.8 nodes only (see the class javadoc).
+	// Everything vanilla derives from the fixed itemHeight is re-derived from the rows' own heights,
+	// with 1.21.10's geometry (javap, 1.21.10 getFirstEntryY / repositionEntries / contentHeight /
+	// scrollToEntry): row i starts at getY() + 2 + (heights of rows 0..i-1) - scroll. That is
+	// getRowTop(i) - 2 here, because the old API's getRowTop is 2 px lower and Entry.render() undoes
+	// that. Content height is the sum of the heights + 4. Each override keeps vanilla's own formula
+	// (javap 1.21.1 / 1.21.3 / 1.21.4 / 1.21.5 / 1.21.8) with itemHeight swapped out.
+	//? if <1.21.10 {
+	/*private Entry hoveredEntry;
+
+	private int rowOffset(int index) {
+		int offset = 0;
+		for (int i = 0; i < index; i++) {
+			offset += getEntry(i).height();
+		}
+		return offset;
+	}
+
+	@Override
+	public int getRowTop(int index) {
+		return getY() + 4 - (int) scrollOffset() + rowOffset(index) + headerHeight;
+	}
+
+	@Override
+	public int getRowBottom(int index) {
+		return getRowTop(index) + getEntry(index).height();
+	}
+
+	@Override
+	protected void renderListItems(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		// getEntryAtPosition() is final and fixed-pitch, so the hovered row (read by narration via
+		// getHovered()) is worked out here, from the same variable-height lookup clicks use.
+		this.hoveredEntry = isMouseOver(mouseX, mouseY) ? entryAtPosition(mouseX, mouseY) : null;
+		int left = getRowLeft();
+		int width = getRowWidth();
+		int count = getItemCount();
+		for (int i = 0; i < count; i++) {
+			int top = getRowTop(i);
+			int bottom = getRowBottom(i);
+			if (bottom >= getY() && top <= getBottom()) {
+				renderItem(graphics, mouseX, mouseY, partialTick, i, left, top, width, getEntry(i).height() - 4);
+			}
+		}
+	}
+
+	@Override
+	protected Entry getHovered() {
+		return hoveredEntry;
+	}
+
+	// Keyboard focus (arrow keys) scrolls the focused row into view - 1.21.10's scrollToEntry(): fully
+	// visible, minimal scroll.
+	@Override
+	protected void ensureVisible(Entry entry) {
+		int index = children().indexOf(entry);
+		if (index < 0) {
+			return;
+		}
+		int above = getRowTop(index) - getY() - 4;
+		if (above < 0) {
+			setScrollAmount(scrollOffset() + above);
+		}
+		int below = getBottom() - getRowTop(index) - entry.height();
+		if (below < 0) {
+			setScrollAmount(scrollOffset() - below);
+		}
+	}
+
+	private Entry entryAtPosition(double mouseX, double mouseY) {
+		int halfRow = getRowWidth() / 2;
+		int center = getX() + getWidth() / 2;
+		if (mouseX < center - halfRow || mouseX > center + halfRow) {
+			return null;
+		}
+		int y = (int) Math.floor(mouseY - getY()) - headerHeight + (int) scrollOffset() - 4;
+		if (y < 0) {
+			return null;
+		}
+		int count = getItemCount();
+		for (int i = 0; i < count; i++) {
+			Entry entry = getEntry(i);
+			y -= entry.height();
+			if (y < 0) {
+				return entry;
+			}
+		}
+		return null;
+	}
+	*///? }
+
+	//? if <1.21.4 {
+	/*private double scrollOffset() {
+		return getScrollAmount();
+	}
+
+	@Override
+	protected int getMaxPosition() {
+		return rowOffset(getItemCount()) + headerHeight;
+	}
+
+	// 1.21.1/1.21.3: mouseClicked() itself hit-tests with the fixed pitch (javap), and since
+	// ObjectSelectionList.Entry.mouseClicked() returns true it focuses and selects that row. Vanilla
+	// still runs first (it also owns the scrollbar-drag state); focus then moves to the row that is
+	// really under the cursor.
+	@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		boolean handled = super.mouseClicked(mouseX, mouseY, button);
+		if (!isValidMouseClick(button) || !isMouseOver(mouseX, mouseY)) {
+			return handled;
+		}
+		Entry hit = entryAtPosition(mouseX, mouseY);
+		if (hit != null && getFocused() != hit) {
+			setFocused(hit);
+			setDragging(true);
+			return true;
+		}
+		return handled;
+	}
+	*///? } elif <1.21.10 {
+	/*private double scrollOffset() {
+		return scrollAmount();
+	}
+
+	@Override
+	protected int contentHeight() {
+		return rowOffset(getItemCount()) + headerHeight + 4;
+	}
+
+	// 1.21.4-1.21.8: mouse events find their row through getChildAt(), which calls the final,
+	// fixed-pitch getEntryAtPosition() (javap) - answered from the variable-height lookup instead.
+	@Override
+	public java.util.Optional<net.minecraft.client.gui.components.events.GuiEventListener> getChildAt(double mouseX, double mouseY) {
+		return java.util.Optional.ofNullable(entryAtPosition(mouseX, mouseY));
+	}
+	*///? }
 
 	public static final class Entry extends ObjectSelectionList.Entry<Entry> {
 		private static final long STAGGER_DELAY_MS = 70L;
@@ -194,26 +335,6 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 			return rowHeight;
 		}
 
-		// Only needed pre-1.21.10 (see the class javadoc): the list's single itemHeight must be known
-		// before super(...) runs, so this measures every entry's height the same way the constructor
-		// above does, without building the (heavier) real Entry objects.
-		//? if <1.21.10 {
-		/*static int maxHeight(Minecraft minecraft, List<CardResponsePayload.UnlockedEntry> entries, int listWidth, int totalPlayers) {
-			int wrapWidth = listWidth - 4 * SCROLLBAR_WIDTH - 8 - 14;
-			int max = 1;
-			for (CardResponsePayload.UnlockedEntry data : entries) {
-				int nameLines = minecraft.font.split(Component.literal(data.secretName()), wrapWidth).size();
-				int descLines = minecraft.font.split(Component.literal(data.secretDescription()), wrapWidth).size();
-				int flavorLines = data.flavorText().isEmpty() ? 0
-					: minecraft.font.split(Component.literal(data.flavorText()).withStyle(ChatFormatting.ITALIC), wrapWidth).size();
-				int rarityLines = buildRarity(minecraft, data, wrapWidth, totalPlayers).size();
-				int total = nameLines + descLines + flavorLines + rarityLines;
-				max = Math.max(max, total * minecraft.font.lineHeight + TEXT_TOP_PAD + TEXT_BOTTOM_PAD);
-			}
-			return max;
-		}
-		*///? }
-
 		/**
 		 * Stagger-in only. The rows used to mirror it as a stagger-out while the card faded away, but
 		 * the card now leaves the moment you ask it to, so there is no fade left to play that over.
@@ -254,9 +375,10 @@ public final class AchievementEntryListWidget extends ObjectSelectionList<Achiev
 			float alphaT = easeOutCubic(t);
 			int yOffset = (int) ((1f - alphaT) * SLIDE_DISTANCE);
 			// Old-API geometry mapped onto the new one (javap 1.21.1/1.21.8 vs 1.21.10): here left =
-			// getRowLeft() = the new Entry.getX() + 2, top = getY() + 4 + i*itemHeight = the new
-			// Entry.getY() + 2, and height = itemHeight - 4 while the new Entry.getHeight() is the full
-			// row pitch. Undone here so plate and text land on the same pixels as on 1.21.10+/26.2.
+			// getRowLeft() = the new Entry.getX() + 2, top = the list's getRowTop(i) = the new
+			// Entry.getY() + 2, and height = this row's height - 4 (the list's renderListItems override
+			// passes it the way vanilla passes itemHeight - 4) while the new Entry.getHeight() is the
+			// full row height. Undone here so plate and text land on the same pixels as on 1.21.10+/26.2.
 			draw(graphics, left - 2, top - 2, width, height + 4, alphaT, yOffset);
 		}
 		*///? }
