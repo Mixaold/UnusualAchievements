@@ -169,4 +169,83 @@ committed `scenarios\unusualachievements-extra.json` keeps the pre-1.21.11 spell
 swapped to `immediate_respawn` (not committed; same approach the previous tester had already
 planned and documented in the scenario's own description field).
 
-(Section for task 3-4 follow as they complete.)
+## Task 4 — screenshot comparison against `reference-26.2.md`
+
+Reference: `results\26.2\unusualachievements\20260924-172551-352\client\screenshots\` (pre-port
+original 26.2 jar, `join` mode, from `reference-26.2.md`). Compared against, per version group, the
+same-name screenshots from that group's Task 1 `join`-mode run on the **ported** jar (lowest version
+of the group). All images were actually opened and visually compared, not inferred from probe data.
+
+**Card** = `card-five-unlocks.png` (populated card, 5 unlocks, scrollbar visible). **About** =
+`about-card.png`. **HUD** = `hud-unlock-1-gold.png` (gold-dot phase). **Theme** = the theme picker —
+confirmed not automatable by this session too (see Task 2's "Not automatable" section): no
+screenshot exists for it anywhere in this repo's rig results, on any version, 26.2 included.
+
+| Version group | Card | About | Theme | HUD | First-pass remark |
+|---|---|---|---|---|---|
+| 1.21–1.21.1 | `results\1.21\unusualachievements\20260927-155226-595\client\screenshots\card-five-unlocks.png` | `...\about-card.png` | N/A — not automatable | `...\hud-unlock-1-gold.png` | Card and about pixel-match the reference layering (crisp panel/text over a properly blurred+dimmed world, correct avatar, scrollbar) — review-1 finding #1 fix holds. HUD gold dot same size/position/color as reference. Bed model's side texture (white) differs from 26.2's (red-only) — vanilla content difference across MC versions, not the mod. |
+| 1.21.2–1.21.3 | `results\1.21.2\unusualachievements\20260927-155438-268\client\screenshots\card-five-unlocks.png` | `...\about-card.png` | N/A — not automatable | `...\hud-unlock-1-gold.png` | Same as above — card/about/HUD all match the reference cleanly; this is the range findings #2 and #4 (tint loss, blend-off) targeted, both look fixed (theme art elsewhere in the run showed no unfaded/full-color tiles; not re-checked here beyond the card). |
+| 1.21.4 | `results\1.21.4\unusualachievements\20260927-155648-270\client\screenshots\card-five-unlocks.png` | `...\about-card.png` | N/A — not automatable | `...\hud-unlock-1-gold.png` | Matches reference cleanly, same as above. Bed sides now black (vanilla texture, not mod-related). |
+| 1.21.5 | `results\1.21.5\unusualachievements\20260927-155754-713\client\screenshots\card-five-unlocks.png` | `...\about-card.png` | N/A — not automatable | `...\hud-unlock-1-gold.png` | Highest-risk version for findings #1/#2/#4/#5 (last node before the 1.21.6 rendering-API boundary) — all four checked elements match the reference with no visible artifacts. |
+| 1.21.6–1.21.8 | `results\1.21.6\unusualachievements\20260927-155859-541\client\screenshots\card-five-unlocks.png` | `...\about-card.png` | N/A — not automatable | `...\hud-unlock-1-gold.png` | Matches reference; this range is past finding #1's boundary (background drawn correctly by vanilla itself already) so no regression risk expected, none observed. |
+| 1.21.9–1.21.10 | `results\1.21.9\unusualachievements\20260927-160206-651\client\screenshots\card-five-unlocks.png` | `...\about-card.png` | N/A — not automatable | `...\hud-unlock-1-gold.png` | Matches reference. |
+| 1.21.11 | `results\1.21.11\unusualachievements\20260927-160413-110\client\screenshots\card-five-unlocks.png` | `...\about-card.png` | N/A — not automatable | `...\hud-unlock-1-gold.png` | Matches reference; bed renders as a solid red block with no separate base texture on this version (vanilla model change, not the mod). |
+| 26.2 (ported) | `results\26.2\unusualachievements\20260927-160516-200\client\screenshots\card-five-unlocks.png` | `...\about-card.png` | N/A — not automatable | `...\hud-unlock-1-gold.png` | Ported 26.2 build vs. the pre-port 26.2 reference: card/about/HUD screenshots are effectively identical (same panel, same text, same gold dot) — expected, since this group's only source changes were the 4 achievement-trigger fixes (A–D) and the U+2009 thin-space restore, none of which touch these screens. |
+
+All remarks above are this session's first-pass read only; the task brief says final visual
+judgement is made by someone else — nothing here should be taken as a sign-off.
+
+## Task 3 — server + singleplayer, base scenario, lowest version per jar
+
+`scenarios\unusualachievements.json` (base scenario), modes `server` and `singleplayer`, once each,
+on the lowest Minecraft version of every jar's range (1.21, 1.21.2, 1.21.4, 1.21.5, 1.21.6, 1.21.9,
+1.21.11, 26.2). `join` mode was already covered on all 13 versions in Task 1.
+
+`server` mode has no client at all (dedicated-server boot only — "proves common code never touches
+client classes", `rig-usage.md` §1), so it runs a fixed 12-check boot/audit/setup/stop sequence
+regardless of which scenario file is passed; the scenario's own steps (all client-side: `press_key`,
+`screenshot`, probes) only execute in `singleplayer`/`join`. The base scenario was still passed on
+every `server` run per the task's instruction.
+
+The extra scenario (`unusualachievements-extra.json`) only supports `singleplayer` — its unlock
+probes need the integrated server sharing the client JVM, and it has no server-only content — so
+"the extra one where the mode supports it" is already fully covered by Task 2's singleplayer matrix,
+which includes all 8 of these versions.
+
+**Session correction:** the first pass of this batch used `baseline\26.2\unusualachievements-1.0.jar`
+(the pre-port reference jar) for the 26.2 pair, same slip as in Task 2. It happened not to matter for
+verdicts here — the base scenario's 5 achievements (`wrong_time`, `bell_ringer`, `just_because`,
+`wrong_animal`, `polite_to_monsters`) are untouched by review-1's fixes A–D, so baseline and ported
+26.2 behave identically for this specific scenario — but for consistency with Task 1 (which used the
+ported jar) both 26.2 runs were redone with `dist\unusualachievements-1.0+26.2.jar` and are what's
+recorded below. The two superseded baseline-jar runs are
+`results\26.2\unusualachievements\20260927-172628-454\` (server) and `...\20260927-172645-359\`
+(singleplayer), left on disk, not part of the table.
+
+| MC version | Mode | Jar used | Verdict | Checks | Results folder |
+|---|---|---|---|---|---|
+| 1.21 | server | `dist\unusualachievements-1.0+1.21-1.21.1.jar` | PASS | 12/12 | `results\1.21\unusualachievements\20260927-171716-460\` |
+| 1.21 | singleplayer | `dist\unusualachievements-1.0+1.21-1.21.1.jar` | PASS | 39/39 | `results\1.21\unusualachievements\20260927-171733-965\` |
+| 1.21.2 | server | `dist\unusualachievements-1.0+1.21.2-1.21.3.jar` | PASS | 12/12 | `results\1.21.2\unusualachievements\20260927-171833-615\` |
+| 1.21.2 | singleplayer | `dist\unusualachievements-1.0+1.21.2-1.21.3.jar` | PASS | 39/39 | `results\1.21.2\unusualachievements\20260927-171851-282\` |
+| 1.21.4 | server | `dist\unusualachievements-1.0+1.21.4.jar` | PASS | 12/12 | `results\1.21.4\unusualachievements\20260927-171950-665\` |
+| 1.21.4 | singleplayer | `dist\unusualachievements-1.0+1.21.4.jar` | PASS | 39/39 | `results\1.21.4\unusualachievements\20260927-172008-342\` |
+| 1.21.5 | server | `dist\unusualachievements-1.0+1.21.5.jar` | PASS | 12/12 | `results\1.21.5\unusualachievements\20260927-172108-422\` |
+| 1.21.5 | singleplayer | `dist\unusualachievements-1.0+1.21.5.jar` | PASS | 39/39 | `results\1.21.5\unusualachievements\20260927-172126-514\` |
+| 1.21.6 | server | `dist\unusualachievements-1.0+1.21.6-1.21.8.jar` | PASS | 12/12 | `results\1.21.6\unusualachievements\20260927-172227-983\` |
+| 1.21.6 | singleplayer | `dist\unusualachievements-1.0+1.21.6-1.21.8.jar` | PASS | 39/39 | `results\1.21.6\unusualachievements\20260927-172246-112\` |
+| 1.21.9 | server | `dist\unusualachievements-1.0+1.21.9-1.21.10.jar` | PASS | 12/12 | `results\1.21.9\unusualachievements\20260927-172347-365\` |
+| 1.21.9 | singleplayer | `dist\unusualachievements-1.0+1.21.9-1.21.10.jar` | PASS | 39/39 | `results\1.21.9\unusualachievements\20260927-172404-682\` |
+| 1.21.11 | server | `dist\unusualachievements-1.0+1.21.11.jar` | PASS | 12/12 | `results\1.21.11\unusualachievements\20260927-172507-372\` |
+| 1.21.11 | singleplayer | `dist\unusualachievements-1.0+1.21.11.jar` | PASS | 39/39 | `results\1.21.11\unusualachievements\20260927-172525-326\` |
+| 26.2 | server | `dist\unusualachievements-1.0+26.2.jar` (ported) | PASS | 12/12 | `results\26.2\unusualachievements\20260927-205255-441\` |
+| 26.2 | singleplayer | `dist\unusualachievements-1.0+26.2.jar` (ported) | PASS | 39/39 | `results\26.2\unusualachievements\20260927-205326-029\` |
+
+**16/16 PASS.** No mod-side failures in either mode on any of the 8 lowest-per-jar versions.
+
+## Status note (2026-09-27, end of this session)
+
+An Opus agent has separately taken on fixing the `own_tnt_death`-blocking bug documented under
+Task 2 (the null `DamageSource.getWeaponItem()` in `recordKillForTripleKill`) and will rebuild the
+dist jars; the full extra-scenario matrix should be re-run once that lands, in a later session — not
+done here per instruction. Tasks 3 and 4 above are otherwise complete for this session.
