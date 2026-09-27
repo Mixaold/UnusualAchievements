@@ -53,6 +53,8 @@ all 13 (jar, version) pairs below (right-click sanity block: 100% PASS, no other
 flake anywhere in the whole matrix).
 
 ### own_tnt_death — confirmed MOD bug, not a scenario bug
+**Fixed in f666d8e; matrix re-run pending** (details: `docs/fix-2.md`, item E).
+
 Every one of the 13 runs below reaches exactly the same point, cleanly: `mooshroom_lightning`
 (positive + negative), `anvil_of_regret`, `friendly_fire_apology` (positive + negative) all PASS,
 then the `own_tnt_death` **positive** probe fails at step #98

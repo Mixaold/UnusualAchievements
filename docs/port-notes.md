@@ -242,7 +242,13 @@ explicitly. In priority order (most version-divergent first):
    old `render(index, top, left, width, height, ...)` arguments onto the new Entry geometry
    (`left - 2`, `top - 2`, `height + 4` for the card rows; `left`, `top` for the /uadev rows; javap on
    `getRowLeft`/`getRowTop`/`getFirstEntryY`), so plates and text sit on the same pixels; only the
-   uniform row pitch remains.
+   uniform row pitch remains. **Fix 2 update:** the card list no longer has it. Runtime test 1's
+   screenshots showed an empty line under entries without a rarity line on 1.21–1.21.8. The ≤1.21.8
+   branch now passes `SCROLL_RATE_BASIS` as `itemHeight` and overrides every place vanilla uses it:
+   `getRowTop`/`getRowBottom`, `getMaxPosition` (1.21.1/1.21.3) / `contentHeight` (1.21.4+),
+   `renderListItems`, `ensureVisible`, `getHovered`, and the click hit-test (`mouseClicked` on
+   1.21.1/1.21.3, `getChildAt` on 1.21.4+). All use each row's own height with 1.21.10's geometry
+   (`docs/fix-2.md`, P1). Only the `/uadev` list keeps the uniform pitch.
 2. **HUD unlock indicator (`UnlockDotHudElement`)** - the gold-dot-to-red-`!` animation's rotation is
    implemented via genuinely different math per era (`Matrix3x2fStack.rotate(float)` vs
    `com.mojang.math.Axis.ZP.rotation(float)` fed through a 3D `PoseStack`, item 15) - both SHOULD
@@ -312,7 +318,7 @@ explicitly. In priority order (most version-divergent first):
   `System.IO.Compression.ZipFile` for jar inspection) once the coreutils weren't available, and the
   Gradle builds were retried once free system memory recovered.
 
-## Bugs of the 26.2 original fixed on every node (review 1)
+## Bugs of the 26.2 original fixed on every node (review 1, fix 2)
 
 - **`mooshroom_lightning`** (and the Mushroom Island theme behind it) was wired to
   `ServerLivingEntityEvents.MOB_CONVERSION`. Lightning never converts a mooshroom - `MushroomCow.thunderHit`
@@ -330,3 +336,11 @@ explicitly. In priority order (most version-divergent first):
   player hit within 5 s (armed per golem + player pair).
 - **`own_tnt_death`** ("light TNT and die to its blast") was granted whenever the igniter's TNT killed
   anything within 5 s, a passing cow included. Now the victim has to be the player who lit it.
+- **Death listener NPE on player kills without a weapon item** (fix 2, found by runtime test 1 on all 13
+  pairs). The `triple_kill` tracker ran first in `onDeath` and called `damageSource.getWeaponItem().isEmpty()`.
+  `getWeaponItem()` is `null` when the direct entity is neither living nor an arrow/trident (javap, same
+  on all 8 nodes: `Entity.getWeaponItem()` returns null). So a player's own TNT, an end crystal, a
+  hit-back fireball, a snowball, a potion or a firework threw an NPE, and the single Guard around
+  `onDeath` skipped every later check for that death. `own_tnt_death` could never unlock, and the
+  attacker checks never ran for such kills. Now a null weapon counts as the direct entity's type, and
+  every check in `onDeath`/`onDamage` has its own Guard (same site). Details: `docs/fix-2.md`.
