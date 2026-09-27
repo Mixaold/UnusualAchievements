@@ -29,4 +29,144 @@ jar per `reference-26.2.md`, and it passed unmodified on every ported jar too).
 No mod-side failures found in task 1. All results are in
 `E:\Prochee\Coding\MINECRAFT - TestRig\results\` (relative paths above are relative to that root).
 
-(Sections for tasks 2-4 follow as they complete.)
+## Task 2 — extra scenario (`scenarios\unusualachievements-extra.json`, singleplayer mode)
+
+Covers review-1's rig test list: G22 right-click sanity (bucket, bow, chest, chorus fruit last),
+the 4 fixed-in-26.2-original achievements with positive + negative triggers
+(`mooshroom_lightning`, `anvil_of_regret`, `friendly_fire_apology`, `own_tnt_death`), theme picker
+and dev list screen (both confirmed not automatable, see below). Mode: **singleplayer** — the
+unlock-assertion probe (`static_field` on `ServerLifecycleHooks.rarityTracker().unlockCounts`)
+only reaches server statics because the integrated server shares the client JVM in singleplayer;
+`server` mode has no client to press keys with, and `join` mode's server runs in a separate
+process the rig's reflection probe can't reach.
+
+### Scenario fix carried over from the previous session
+The previous tester's diagnosis was right: chorus fruit's random teleport left RigBot at an
+unpredictable position, and the chest check that used to run right after it (`setblock ~ ~ ~2`,
+`tp ~ ~ ~ 0 40`) sometimes landed the chest in a wall, over a ledge, or somewhere the resulting
+`tp`/`setblock` geometry didn't produce an openable chest — the 1.21.3 flake at old step #32
+(`results\1.21.3\unusualachievements-extra\20260927-164030-435\`). Applied their planned fix:
+**reordered the right-click sanity block to bucket → bow → chest → chorus fruit**, so chorus
+fruit's teleport is now the *last* thing in that block and nothing downstream depends on RigBot's
+position anymore. Confirmed clean on 1.21.11 immediately after the fix, and clean identically on
+all 13 (jar, version) pairs below (right-click sanity block: 100% PASS, no other position-related
+flake anywhere in the whole matrix).
+
+### own_tnt_death — confirmed MOD bug, not a scenario bug
+Every one of the 13 runs below reaches exactly the same point, cleanly: `mooshroom_lightning`
+(positive + negative), `anvil_of_regret`, `friendly_fire_apology` (positive + negative) all PASS,
+then the `own_tnt_death` **positive** probe fails at step #98
+(`own_tnt_death IS unlocked when the igniter themself dies in their own TNT's blast`), with the
+identical client-log ERROR on every single run:
+```
+[Server thread/ERROR]: unusualachievements: combat death listener failed and was contained (occurrence N)
+java.lang.NullPointerException: Cannot invoke "net.minecraft.class_1799.method_7960()" because "weapon" is null
+	at dev.semisaint.unusualachievements.fabric.listener.custom.CombatDeathAchievements.recordKillForTripleKill(CombatDeathAchievements.java:494)
+	at dev.semisaint.unusualachievements.fabric.listener.custom.CombatDeathAchievements.onDeath(CombatDeathAchievements.java:355)
+	at dev.semisaint.unusualachievements.fabric.listener.custom.CombatDeathAchievements.lambda$register$0(CombatDeathAchievements.java:136)
+	at dev.semisaint.unusualachievements.util.Guard.run(Guard.java:25)
+```
+(e.g. `results\1.21.11\unusualachievements-extra\20260927-165528-653\client\report.json`,
+`results\26.2\unusualachievements-extra\20260927-171426-122\client\report.json`.)
+
+**Root cause, read from source** (`src\main\java\...\CombatDeathAchievements.java`):
+`onDeath(victim, damageSource)` (line 347) sets `player = damageSource.getEntity() instanceof
+ServerPlayer p ? p : null` (line 351) — for a TNT explosion, vanilla's `getEntity()` returns the
+TNT's **owner** (the igniter), so for a self-kill `player` = the victim themself, non-null. Because
+`player != null`, line 355 unconditionally calls `recordKillForTripleKill(player, damageSource,
+currentTick)` (the `triple_kill` achievement's kill-weapon tracker) **before** any of the
+victim-side checks further down the same method. Inside it, line 493 reads
+`ItemStack weapon = damageSource.getWeaponItem();` and line 494 does `weapon.isEmpty()` with no
+null check. For an explosion, vanilla's `getWeaponItem()` returns the **direct** source entity's
+weapon — and the direct source of a TNT explosion is the `PrimedTnt` entity itself, which is not a
+`LivingEntity`, so `getWeaponItem()` genuinely returns `null` (not `ItemStack.EMPTY`). The resulting
+`NullPointerException` is caught by `Guard.run(DEATH_SITE, ...)` around the *entire* `onDeath` call
+(registered once at `CombatDeathAchievements.java:135`), so everything after line 355 for that
+death event — including the `own_tnt_death` check at lines 397-400 — never runs. Confirmed by log:
+each run shows exactly 2 crash occurrences, matching the scenario's 2 explosion-credited deaths (the
+`own_tnt_death` negative test, where a cow dies in the blast while RigBot is credited as the TNT's
+owner, and the positive test, where RigBot dies in their own blast) — `anvil_of_regret` and
+`friendly_fire_apology` never crash this path because their attacker (`FallingBlockEntity`,
+`IronGolem`) is never a `ServerPlayer`, so `player` stays `null` and line 355 is skipped entirely.
+
+This is **not** one of review-1's four already-fixed 26.2-original bugs — the fix for `own_tnt_death`
+(crediting the victim, not "anyone whose TNT killed anything") is present and looks correct in the
+code (lines 397-400). This is a **separate, new defect**, unrelated to `own_tnt_death`'s own logic:
+an unguarded `null` from `DamageSource.getWeaponItem()` inside the unrelated `triple_kill`
+tracker, which — because `Guard.run` wraps the whole `onDeath` method rather than each check
+individually — silently aborts every check below it in the same death event. The negative test
+"passes" for the wrong reason (the check never runs at all, not because the guard condition
+correctly evaluates false), so it does not actually prove the negative-path logic is correct either.
+
+**No stonecutter version conditional (`//? if`) exists anywhere in `onDeath`/
+`recordKillForTripleKill`** (confirmed by reading the full file) — this code is identical on
+every node. **Confirmed failing identically on all 13 (jar, version) pairs, including 26.2**
+(the ported 26.2 build, `dist\unusualachievements-1.0+26.2.jar` — not the pre-port baseline jar;
+see the note below on a dead-end in this session). Per the task's own instruction, the mod source
+was **not** touched; this is recorded as evidence only.
+
+**Practical effect beyond `own_tnt_death`:** the same crash would silently drop *any* check listed
+after line 355 in `onDeath` — `cavalry_duel`, `blind_marksman`, `falling_star`, `trade_betrayal`,
+`warden_ghost`, `dragon_no_totem`, `naked_king`, `hairs_breadth_duel` — for a death whose credited
+attacker is a `ServerPlayer` but whose *direct* damage-source entity has no weapon item (any
+explosion a player owns: TNT, and by the same mechanism likely bed/respawn-anchor explosions).
+Those achievements weren't in this task's scope and weren't separately tested.
+
+**Session dead-end, corrected:** the first attempt at the 26.2 run in this batch used
+`baseline\26.2\unusualachievements-1.0.jar` (the pre-port reference jar from `reference-26.2.md`,
+which predates review-1's fixes) instead of the ported `dist\unusualachievements-1.0+26.2.jar` —
+it failed differently, at `mooshroom_lightning` (step #50), because that jar doesn't have fix A at
+all. Re-run with the correct ported jar reproduced the exact same `own_tnt_death` pattern as every
+other version (`results\26.2\unusualachievements-extra\20260927-171426-122\`). The two throwaway
+runs against the wrong jar are `results\26.2\unusualachievements-extra\20260927-171100-033\` and
+`...\20260927-171245-095\` — left on disk as normal rig output, not part of the matrix below.
+
+### Not automatable (confirmed by reading source, not assumed)
+- **Theme picker** (`ThemePickerScreen`). Only reachable via a real mouse click on the card's
+  "Themes" `Button` (its constructor takes a `Consumer<String>` callback and is only ever
+  constructed from that button's `onPress` lambda inside `AchievementCardScreen.init()` — no
+  static factory). The rig's step vocabulary has `press_key`/`invoke_static`/`close_screen`, no
+  click-at-coordinates step.
+- **Dev list screen** (`DevAchievementListScreen` / `/uadev`). Has a public no-arg constructor but
+  `invoke_static` only calls **static** methods, and no static factory exists — only
+  `DevCommands.register()`'s client-side command handler constructs it directly. `/uadev` itself is
+  registered via `ClientCommandRegistrationCallback` (client-side dispatcher); the rig's `cmd` step
+  only reaches the server's dispatcher.
+- **Controls screen** (Guard G11 label check), **chat-triggered achievements**
+  (`single_question`, `last_words`), and **second-player scenarios** (`nothing_to_see`,
+  "held by N of M", `hairs_breadth_duel`) — same rig-vocabulary gaps already documented in
+  `docs\review-1.md`'s own "Needs a rig feature" section; not attempted again here.
+
+### Results — all 13 (jar, version) pairs, singleplayer
+
+Every run: right-click sanity (bucket/bow/chest/chorus-fruit-last) PASS, `mooshroom_lightning`
+positive+negative PASS, `anvil_of_regret` PASS, `friendly_fire_apology` positive+negative PASS,
+`own_tnt_death` negative PASS (for the wrong reason, see above) — **FAIL only** at the
+`own_tnt_death` positive probe (step #98/105), confirmed mod bug. 98/105 steps PASS on every run.
+
+| MC version | Jar | Verdict | Steps | Results folder |
+|---|---|---|---|---|
+| 1.21 | `1.21-1.21.1` | FAIL (mod bug) | 98/105 | `results\1.21\unusualachievements-extra\20260927-165738-626\` |
+| 1.21.1 | `1.21-1.21.1` | FAIL (mod bug) | 98/105 | `results\1.21.1\unusualachievements-extra\20260927-165855-183\` |
+| 1.21.2 | `1.21.2-1.21.3` | FAIL (mod bug) | 98/105 | `results\1.21.2\unusualachievements-extra\20260927-170009-671\` |
+| 1.21.3 | `1.21.2-1.21.3` | FAIL (mod bug) | 98/105 | `results\1.21.3\unusualachievements-extra\20260927-170124-571\` |
+| 1.21.4 | `1.21.4` | FAIL (mod bug) | 98/105 | `results\1.21.4\unusualachievements-extra\20260927-170240-351\` |
+| 1.21.5 | `1.21.5` | FAIL (mod bug) | 98/105 | `results\1.21.5\unusualachievements-extra\20260927-170352-618\` |
+| 1.21.6 | `1.21.6-1.21.8` | FAIL (mod bug) | 98/105 | `results\1.21.6\unusualachievements-extra\20260927-170506-039\` |
+| 1.21.7 | `1.21.6-1.21.8` | FAIL (mod bug) | 98/105 | `results\1.21.7\unusualachievements-extra\20260927-170615-498\` |
+| 1.21.8 | `1.21.6-1.21.8` | FAIL (mod bug) | 98/105 | `results\1.21.8\unusualachievements-extra\20260927-170725-109\` |
+| 1.21.9 | `1.21.9-1.21.10` | FAIL (mod bug) | 98/105 | `results\1.21.9\unusualachievements-extra\20260927-170834-295\` |
+| 1.21.10 | `1.21.9-1.21.10` | FAIL (mod bug) | 98/105 | `results\1.21.10\unusualachievements-extra\20260927-170948-231\` |
+| 1.21.11 | `1.21.11` | FAIL (mod bug) | 98/105 | `results\1.21.11\unusualachievements-extra\20260927-165528-653\` |
+| 26.2 | `26.2` (ported) | FAIL (mod bug) | 98/105 | `results\26.2\unusualachievements-extra\20260927-171426-122\` |
+
+Note on 1.21.11 and 26.2: `gamerule doImmediateRespawn` was renamed to `gamerule immediate_respawn`
+at the 1.21.11 node (confirmed by extracting `GameRules`/`class_1928`'s string constants from the
+26.2 and 1.21.10/1.21.11 server jars — 1.21 through 1.21.10 keep the old name). The rig's `cmd` step
+has no per-version branching and a mismatched gamerule name aborts the whole scenario, so the
+committed `scenarios\unusualachievements-extra.json` keeps the pre-1.21.11 spelling (correct for
+11 of 13 pairs) and the 1.21.11/26.2 runs above used a transient copy with the two `gamerule` lines
+swapped to `immediate_respawn` (not committed; same approach the previous tester had already
+planned and documented in the scenario's own description field).
+
+(Section for task 3-4 follow as they complete.)
