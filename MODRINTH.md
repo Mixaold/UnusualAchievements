@@ -10,7 +10,7 @@
 | **Slug** | `unusual-achievements` |
 | **Summary** | Adds 50 hidden achievements, shown on a card other players can read. |
 | **Type / Loader** | Mod / Fabric |
-| **Game versions** | 26.2 |
+| **Game versions** | 1.21–26.3 |
 | **Client side** | **Required** |
 | **Server side** | **Required** |
 | **License** | MIT |
@@ -54,7 +54,7 @@ into a red "!".
 
 Settings in `config/unusualachievements.json`. The key is rebindable in Options → Controls.
 
-Fabric · Minecraft 26.2 · Fabric API. MIT.
+Fabric · Minecraft 1.21–26.3 · Fabric API. MIT.
 
 ---
 
@@ -79,7 +79,7 @@ Fabric · Minecraft 26.2 · Fabric API. MIT.
 
 Настройки в `config/unusualachievements.json`. Клавиша переназначается в «Управлении».
 
-Fabric · Minecraft 26.2 · Fabric API. MIT.
+Fabric · Minecraft 1.21–26.3 · Fabric API. MIT.
 
 ---
 ---

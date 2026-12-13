@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/loader-Fabric-dbd0b4?style=flat-square" alt="Fabric">
-  <img src="https://img.shields.io/badge/minecraft-26.2-f2c14e?style=flat-square" alt="Minecraft 26.2">
+  <img src="https://img.shields.io/badge/minecraft-1.21%E2%80%9326.3-f2c14e?style=flat-square" alt="Minecraft 1.21–26.3">
   <img src="https://img.shields.io/badge/side-client_%2B_server-16102f?style=flat-square" alt="Client and server">
   <img src="https://img.shields.io/badge/license-MIT-f2c14e?style=flat-square" alt="MIT">
 </p>
