@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? } else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -245,7 +245,7 @@ public final class ThemePickerScreen extends Screen {
 	}
 	*///? }
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 	//? } else {
@@ -282,7 +282,7 @@ public final class ThemePickerScreen extends Screen {
 		for (Tile tile : tiles) {
 			drawTile(graphics, tile, alpha);
 		}
-		//? if >=26.2 {
+		//? if >=26.1 {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		//? } else {
 		/*super.render(graphics, mouseX, mouseY, a);
@@ -306,7 +306,7 @@ public final class ThemePickerScreen extends Screen {
 	 * Hover text: the theme's full name (the grid label is cut to the tile, so long ones are only
 	 * readable here) and, when it is locked, the line saying so.
 	 */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private void drawTooltip(GuiGraphicsExtractor graphics, Tile tile, int mouseX, int mouseY, int alpha) {
 	//? } else {
 	/*private void drawTooltip(GuiGraphics graphics, Tile tile, int mouseX, int mouseY, int alpha) {
@@ -347,7 +347,7 @@ public final class ThemePickerScreen extends Screen {
 			: Component.translatable("theme.unusualachievements." + tile.themeId);
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private void drawTile(GuiGraphicsExtractor graphics, Tile tile, int alpha) {
 	//? } else {
 	/*private void drawTile(GuiGraphics graphics, Tile tile, int alpha) {
@@ -411,7 +411,7 @@ public final class ThemePickerScreen extends Screen {
 	}
 
 	/** A white wash that drains off the tile, and a gold ring travelling outward from its edge. */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private void drawPickFlourish(GuiGraphicsExtractor graphics, Tile tile, float progress, int alpha) {
 	//? } else {
 	/*private void drawPickFlourish(GuiGraphics graphics, Tile tile, float progress, int alpha) {
@@ -438,7 +438,7 @@ public final class ThemePickerScreen extends Screen {
 	}
 
 	/** A padlock drawn from fills - a 12px icon needs no texture, and this scales with the theme grid. */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private void drawLock(GuiGraphicsExtractor graphics, int cx, int cy, int alpha) {
 	//? } else {
 	/*private void drawLock(GuiGraphics graphics, int cx, int cy, int alpha) {

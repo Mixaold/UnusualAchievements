@@ -453,7 +453,11 @@ public final class InteractionAchievements {
 		if (!(player.level() instanceof ServerLevel level)) {
 			return false;
 		}
+		//? if >=26.3 {
+		/*return level.getEntitiesOfClass(net.minecraft.world.entity.monster.Enderman.class,
+		*///? } else {
 		return level.getEntitiesOfClass(net.minecraft.world.entity.monster.EnderMan.class,
+		//? }
 			player.getBoundingBox().inflate(range),
 			enderman -> enderman.isCreepy() && player.equals(enderman.getTarget())).size() > 0;
 	}

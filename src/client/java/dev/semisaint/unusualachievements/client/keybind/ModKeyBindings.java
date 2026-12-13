@@ -1,11 +1,11 @@
 package dev.semisaint.unusualachievements.client.keybind;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.semisaint.unusualachievements.UnusualAchievementsMod;
 import dev.semisaint.unusualachievements.compat.Compat;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Keybind registration went through three real API generations on the way from 26.2 back to
@@ -37,7 +37,7 @@ public final class ModKeyBindings {
 	// layouts - unlike the old semicolon, which the Russian layout renders as a bare ";".
 	public static final KeyMapping OPEN_CARD = new KeyMapping(
 		"key.unusualachievements.open_card",
-		GLFW.GLFW_KEY_J,
+		InputConstants.KEY_J,
 		CATEGORY
 	);
 
@@ -45,7 +45,7 @@ public final class ModKeyBindings {
 	}
 
 	public static void register() {
-		//? if >=26.2 {
+		//? if >=26.1 {
 		net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(OPEN_CARD);
 		//? } else {
 		/*net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(OPEN_CARD);

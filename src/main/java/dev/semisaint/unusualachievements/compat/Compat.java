@@ -45,7 +45,7 @@ public final class Compat {
 	 * {@code getDayTime()} on every 1.21.x node tested (javap against 1.21.1 through 1.21.11's
 	 * minecraft-common.jar); only 26.2 renamed it to {@code ServerLevel.getOverworldClockTime()}.
 	 */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	public static long dayTime(net.minecraft.server.level.ServerLevel level) {
 		return level.getOverworldClockTime();
 	}
@@ -86,7 +86,7 @@ public final class Compat {
 	 */
 	public static <T extends CustomPacketPayload> void registerServerbound(
 		CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
-		//? if >=26.2 {
+		//? if >=26.1 {
 		PayloadTypeRegistry.serverboundPlay().register(type, codec);
 		//? } else {
 		/*PayloadTypeRegistry.playC2S().register(type, codec);
@@ -95,7 +95,7 @@ public final class Compat {
 
 	public static <T extends CustomPacketPayload> void registerClientbound(
 		CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
-		//? if >=26.2 {
+		//? if >=26.1 {
 		PayloadTypeRegistry.clientboundPlay().register(type, codec);
 		//? } else {
 		/*PayloadTypeRegistry.playS2C().register(type, codec);

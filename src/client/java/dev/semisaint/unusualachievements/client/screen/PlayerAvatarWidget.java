@@ -7,7 +7,7 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? } else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -26,7 +26,7 @@ public final class PlayerAvatarWidget extends AbstractWidget {
 		this.playerId = playerId;
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 	//? } else {

@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? } else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -97,7 +97,7 @@ public final class AchievementEntryListWidget
 		// 26.2 exposes this as an instance method scrollbarWidth(); every 1.21.x node only has the
 		// constant SCROLLBAR_WIDTH (protected on 1.21.1, public from ~1.21.8) - confirmed via javap,
 		// no 1.21.x node has a scrollbarWidth() method.
-		//? if >=26.2 {
+		//? if >=26.1 {
 		return this.getWidth() - 4 * scrollbarWidth() - 8;
 		//? } else {
 		/*return this.getWidth() - 4 * SCROLLBAR_WIDTH - 8;
@@ -215,7 +215,7 @@ public final class AchievementEntryListWidget
 		 * Stagger-in only. The rows used to mirror it as a stagger-out while the card faded away, but
 		 * the card now leaves the moment you ask it to, so there is no fade left to play that over.
 		 */
-		//? if >=26.2 {
+		//? if >=26.1 {
 		@Override
 		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
 			long elapsed = System.currentTimeMillis() - createdAtMs - index * STAGGER_DELAY_MS;
@@ -259,7 +259,7 @@ public final class AchievementEntryListWidget
 		}
 		*///? }
 
-		//? if >=26.2 {
+		//? if >=26.1 {
 		private void draw(GuiGraphicsExtractor graphics, int x, int y, int width, int height, float alphaT, int yOffset) {
 		//? } else {
 		/*private void draw(GuiGraphics graphics, int x, int y, int width, int height, float alphaT, int yOffset) {
@@ -286,7 +286,7 @@ public final class AchievementEntryListWidget
 			ClientCompat.pop(graphics);
 		}
 
-		//? if >=26.2 {
+		//? if >=26.1 {
 		private int drawLines(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int x, int y, int color) {
 		//? } else {
 		/*private int drawLines(GuiGraphics graphics, List<FormattedCharSequence> lines, int x, int y, int color) {

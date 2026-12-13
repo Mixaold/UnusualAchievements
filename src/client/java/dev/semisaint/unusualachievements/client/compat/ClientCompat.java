@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.resources.Identifier;
@@ -80,16 +80,16 @@ public final class ClientCompat {
 	 * {@code ClientCommands} (26.2's fabric-command-api-v2 3.1.0) - identical API otherwise.
 	 */
 	public static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> literal(String name) {
-		//? if >=26.2 {
+		//? if >=26.1 {
 		return ClientCommands.literal(name);
 		//? } else {
 		/*return ClientCommandManager.literal(name);
 		*///? }
 	}
 
-	// ---- Text drawing: "text" (26.2) / "drawString" (1.21.x, return value discarded) ----
+	// ---- Text drawing: "text" (26.1+) / "drawString" (1.21.x, return value discarded) ----
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	public static void text(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int color, boolean shadow) {
 		graphics.text(font, text, x, y, color, shadow);
 	}
@@ -135,7 +135,7 @@ public final class ClientCompat {
 	}
 	*///? }
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	public static void centeredText(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int color) {
 		graphics.centeredText(font, text, x, y, color);
 	}
@@ -159,7 +159,7 @@ public final class ClientCompat {
 	/*private static boolean invisible(int color) {
 		return (color & 0xFC000000) == 0;
 	}
-	*///? } elif <26.2 {
+	*///? } elif <26.1 {
 	/*private static boolean invisible(int color) {
 		return false;
 	}
@@ -183,7 +183,7 @@ public final class ClientCompat {
 	 *   ignored. Blending is switched on for the draw, the way vanilla's own faded blits do it.</li>
 	 * </ul>
 	 */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	public static void blitTinted(GuiGraphicsExtractor graphics, Identifier id, int x, int y, float u, float v,
 	                               int w, int h, int uWidth, int vHeight, int texWidth, int texHeight, int tint) {
 		graphics.blit(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, uWidth, vHeight, texWidth, texHeight, tint);
@@ -230,7 +230,7 @@ public final class ClientCompat {
 
 	// ---- 2D translate push/pop (used to slide/offset a row or dot during its animation) ----
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	public static void pushTranslate(GuiGraphicsExtractor graphics, float x, float y) {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x, y);
@@ -266,7 +266,7 @@ public final class ClientCompat {
 	 * the older 3D PoseStack needs a Quaternionf (com.mojang.math.Axis.ZP.rotation(radians), confirmed
 	 * present via javap on the 1.21.1 node's minecraft-common.jar) and a 3-arg translate/scale (z=0/1).
 	 */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	public static void pushTransform(GuiGraphicsExtractor graphics, float cx, float cy, float radians, float scaleX, float scaleY) {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(cx, cy);
@@ -300,7 +300,7 @@ public final class ClientCompat {
 	 * {@code PlayerSkin} itself - its package also moved (client.resources -&gt; world.entity.player)
 	 * at a different boundary (the 1.21.10 node) that is otherwise irrelevant here.
 	 */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	public static void drawPlayerFace(GuiGraphicsExtractor graphics, Object skin, int x, int y, int size, int tint) {
 		PlayerFaceExtractor.extractRenderState(graphics, (net.minecraft.world.entity.player.PlayerSkin) skin, x, y, size, tint);
 	}

@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? } else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -172,7 +172,7 @@ public final class AchievementCardScreen extends Screen {
 		ClientCompat.setScreen(minecraft, null);
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 	//? } else {
@@ -204,7 +204,7 @@ public final class AchievementCardScreen extends Screen {
 		return 1f - p * p * p;
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, int alpha) {
 	//? } else {
 	/*private void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float a, int alpha) {
@@ -231,7 +231,7 @@ public final class AchievementCardScreen extends Screen {
 		ClientCompat.text(graphics, font, Component.translatable("screen.unusualachievements.card.title"),
 			cardLeft, cardTop, (alpha << 24) | 0xE0E0E0, true);
 
-		//? if >=26.2 {
+		//? if >=26.1 {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		//? } else {
 		/*super.render(graphics, mouseX, mouseY, a);
@@ -263,7 +263,7 @@ public final class AchievementCardScreen extends Screen {
 	 * you have earned nothing or half the set, so there is no way to tell from the card that anything
 	 * is waiting in there.
 	 */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private void drawThemesBadge(GuiGraphicsExtractor graphics, int alpha) {
 	//? } else {
 	/*private void drawThemesBadge(GuiGraphics graphics, int alpha) {

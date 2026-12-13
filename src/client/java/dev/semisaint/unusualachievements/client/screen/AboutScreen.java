@@ -6,7 +6,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? } else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -110,7 +110,7 @@ public final class AboutScreen extends Screen {
 	}
 	*///? }
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 	//? } else {
@@ -140,7 +140,7 @@ public final class AboutScreen extends Screen {
 		return t * t * t;
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, int alpha) {
 	//? } else {
 	/*private void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float a, int alpha) {
@@ -161,14 +161,14 @@ public final class AboutScreen extends Screen {
 			y += 6;
 		}
 
-		//? if >=26.2 {
+		//? if >=26.1 {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		//? } else {
 		/*super.render(graphics, mouseX, mouseY, a);
 		*///? }
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private static int drawWrapped(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int width, int color) {
 	//? } else {
 	/*private static int drawWrapped(GuiGraphics graphics, Font font, Component text, int x, int y, int width, int color) {

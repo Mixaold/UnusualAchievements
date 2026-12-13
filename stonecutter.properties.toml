@@ -65,10 +65,24 @@ mod.jar_suffix = "1.21.11"
 mod.java_version = "21"
 deps.fabric_api = "0.141.6+1.21.11"
 
+# Node "26.1.2" covers Minecraft 26.1-26.1.2 (unobfuscated, Java 25).
+["26.1.2"]
+mod.mc_compat = ">=26.1 <=26.1.2"
+mod.jar_suffix = "26.1-26.1.2"
+mod.java_version = "25"
+deps.fabric_api = "0.144.4+26.1"
+
 # Node "26.2" - vcsVersion / active node. Unobfuscated, Java 25. Fabric API floor = the one the original
 # 26.2 release was built against (0.158.0+26.2), so the port does not raise it (docs/review-1.md finding 6).
 ["26.2"]
-mod.mc_compat = "~26.2"
+mod.mc_compat = "26.2"
 mod.jar_suffix = "26.2"
 mod.java_version = "25"
 deps.fabric_api = "0.158.0+26.2"
+
+# Node "26.3" - unobfuscated, Java 25.
+["26.3"]
+mod.mc_compat = "26.3"
+mod.jar_suffix = "26.3"
+mod.java_version = "25"
+deps.fabric_api = "0.160.5+26.3"

@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 //? if >=1.21.6 {
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 //? }
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? } else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -66,7 +66,7 @@ public final class UnlockDotHudElement implements HudElement {
 	 * crash blamed on whatever mod sits above us in the HUD chain, so the whole body is contained
 	 * and a failing overlay simply stops drawing.
 	 */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 	//? } elif >=1.21.6 {
@@ -78,7 +78,7 @@ public final class UnlockDotHudElement implements HudElement {
 		Guard.run(EXTRACT_SITE, () -> extract(graphics));
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private void extract(GuiGraphicsExtractor graphics) {
 	//? } else {
 	/*private void extract(GuiGraphics graphics) {
@@ -166,7 +166,7 @@ public final class UnlockDotHudElement implements HudElement {
 		}
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private void drawHint(GuiGraphicsExtractor graphics, int cx, int y, int windowWidth, int alpha) {
 	//? } else {
 	/*private void drawHint(GuiGraphics graphics, int cx, int y, int windowWidth, int alpha) {
@@ -193,7 +193,7 @@ public final class UnlockDotHudElement implements HudElement {
 		return 1f + c3 * p * p * p + c1 * p * p;
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private void drawDot(GuiGraphicsExtractor graphics, int cx, int cy, float scaleX, float scaleY, float rotation, int color) {
 	//? } else {
 	/*private void drawDot(GuiGraphics graphics, int cx, int cy, float scaleX, float scaleY, float rotation, int color) {
@@ -207,7 +207,7 @@ public final class UnlockDotHudElement implements HudElement {
 		ClientCompat.pop(graphics);
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	private void drawExclaim(GuiGraphicsExtractor graphics, Font font, int cx, int cy, float scaleX, float scaleY, float rotation, int color) {
 	//? } else {
 	/*private void drawExclaim(GuiGraphics graphics, Font font, int cx, int cy, float scaleX, float scaleY, float rotation, int color) {

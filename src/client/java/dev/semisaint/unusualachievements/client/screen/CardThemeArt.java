@@ -4,7 +4,7 @@ import dev.semisaint.unusualachievements.UnusualAchievementsMod;
 import dev.semisaint.unusualachievements.client.compat.ClientCompat;
 import dev.semisaint.unusualachievements.compat.Compat;
 import dev.semisaint.unusualachievements.core.CardTheme;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? } else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -38,7 +38,7 @@ public final class CardThemeArt {
 	 * @param tint ARGB multiplied over the texture - carries both the card's fade-in alpha and, for a
 	 *             locked entry in the picker, the grey that dims it.
 	 */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	public static void draw(GuiGraphicsExtractor graphics, String themeId, int x, int y, int width, int height, int tint) {
 	//? } else {
 	/*public static void draw(GuiGraphics graphics, String themeId, int x, int y, int width, int height, int tint) {
@@ -55,7 +55,7 @@ public final class CardThemeArt {
 	 * Call it after the head itself - the frame's inner opening is transparent and it overlaps the
 	 * head's outer pixels, so it has to land on top.
 	 */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	public static void drawFrame(GuiGraphicsExtractor graphics, String themeId, int avatarX, int avatarY,
 	                             int avatarSize, int tint) {
 	//? } else {

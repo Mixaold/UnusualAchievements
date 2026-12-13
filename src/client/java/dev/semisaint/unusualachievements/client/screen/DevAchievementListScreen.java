@@ -15,7 +15,7 @@ import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? } else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -69,7 +69,7 @@ public final class DevAchievementListScreen extends Screen {
 			.build());
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
@@ -133,7 +133,7 @@ public final class DevAchievementListScreen extends Screen {
 		public int getRowWidth() {
 			// See AchievementEntryListWidget.getRowWidth() - full-width rows push the scrollbar
 			// outside the widget rectangle, where clicks on it are never dispatched.
-			//? if >=26.2 {
+			//? if >=26.1 {
 			return getWidth() - 4 * scrollbarWidth() - 8;
 			//? } else {
 			/*return getWidth() - 4 * SCROLLBAR_WIDTH - 8;
@@ -163,7 +163,7 @@ public final class DevAchievementListScreen extends Screen {
 				return rowHeight;
 			}
 
-			//? if >=26.2 {
+			//? if >=26.1 {
 			@Override
 			public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
 				int titleColor = hovered ? 0xFFFFFFFF : 0xFFFFD700;
@@ -198,7 +198,7 @@ public final class DevAchievementListScreen extends Screen {
 			}
 			*///? }
 
-			//? if >=26.2 {
+			//? if >=26.1 {
 			private int drawLines(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int x, int y, int color) {
 			//? } else {
 			/*private int drawLines(GuiGraphics graphics, List<FormattedCharSequence> lines, int x, int y, int color) {
