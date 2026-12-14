@@ -7,7 +7,13 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
-//? if >=26.1 {
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.resources.Identifier;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+*///? } elif >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.resources.Identifier;
@@ -183,7 +189,12 @@ public final class ClientCompat {
 	 *   ignored. Blending is switched on for the draw, the way vanilla's own faded blits do it.</li>
 	 * </ul>
 	 */
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*public static void blitTinted(GuiGraphicsExtractor graphics, Identifier id, int x, int y, float u, float v,
+	                               int w, int h, int uWidth, int vHeight, int texWidth, int texHeight, int tint) {
+		graphics.blit(GuiPipeline.TEXTURED, id, x, y, u, v, w, h, uWidth, vHeight, texWidth, texHeight, tint);
+	}
+	*///? } elif >=26.1 {
 	public static void blitTinted(GuiGraphicsExtractor graphics, Identifier id, int x, int y, float u, float v,
 	                               int w, int h, int uWidth, int vHeight, int texWidth, int texHeight, int tint) {
 		graphics.blit(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, uWidth, vHeight, texWidth, texHeight, tint);

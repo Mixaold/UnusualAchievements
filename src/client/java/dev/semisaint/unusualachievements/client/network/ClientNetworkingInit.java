@@ -29,7 +29,11 @@ public final class ClientNetworkingInit {
 			// the hint has actually spent real frames on screen. Writing it on arrival meant a hint
 			// lost to a stall, a disconnect or an immediately opened card was gone permanently.
 			UnlockOverlayState.markUnseenUnlock(!ModConfigManager.get().seenOpenCardHint);
+			//? if >=26.4 {
+			/*context.client().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1.0f, 0.35f));
+			*///? } else {
 			context.client().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), 1.0f, 0.35f));
+			//? }
 		}));
 
 		// An unlock animation started just before leaving would otherwise keep drawing over the

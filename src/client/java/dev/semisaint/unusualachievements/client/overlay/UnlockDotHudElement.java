@@ -66,7 +66,10 @@ public final class UnlockDotHudElement implements HudElement {
 	 * crash blamed on whatever mod sits above us in the HUD chain, so the whole body is contained
 	 * and a failing overlay simply stops drawing.
 	 */
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+	*///? } elif >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 	//? } elif >=1.21.6 {

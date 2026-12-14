@@ -3,14 +3,14 @@
 </p>
 
 <p align="center">
-  <a href="https://modrinth.com/mod/unusualachivments"><img src="media/btn-modrinth.png" alt="Download on Modrinth" height="44"></a>
+  <a href="https://modrinth.com/mod/unusual-achievements"><img src="media/btn-modrinth.png" alt="Download on Modrinth" height="44"></a>
   <a href="https://github.com/Mixaold/UnusualAchievements/issues"><img src="media/btn-issues.png" alt="Report a bug" height="44"></a>
   <a href="https://www.donationalerts.com/r/mixaold"><img src="media/btn-donate.png" alt="Donate" height="44"></a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/loader-Fabric-dbd0b4?style=flat-square" alt="Fabric">
-  <img src="https://img.shields.io/badge/minecraft-1.21%E2%80%9326.3-f2c14e?style=flat-square" alt="Minecraft 1.21–26.3">
+  <img src="https://img.shields.io/badge/minecraft-1.21%E2%80%9326.4-f2c14e?style=flat-square" alt="Minecraft 1.21–26.4">
   <img src="https://img.shields.io/badge/side-client_%2B_server-16102f?style=flat-square" alt="Client and server">
   <img src="https://img.shields.io/badge/license-MIT-f2c14e?style=flat-square" alt="MIT">
 </p>

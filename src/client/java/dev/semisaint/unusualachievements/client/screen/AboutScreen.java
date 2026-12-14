@@ -110,7 +110,13 @@ public final class AboutScreen extends Screen {
 	}
 	*///? }
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float a = graphics.partialTicks();
+	*///? } elif >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 	//? } else {
@@ -161,7 +167,9 @@ public final class AboutScreen extends Screen {
 			y += 6;
 		}
 
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*super.extractRenderState(graphics);
+		*///? } elif >=26.1 {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		//? } else {
 		/*super.render(graphics, mouseX, mouseY, a);

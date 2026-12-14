@@ -42,6 +42,9 @@ import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 *///? }
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MerchantMenu;
+//? if >=26.4 {
+/*import net.minecraft.util.ARGB;
+*///? }
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
@@ -345,8 +348,17 @@ public final class InteractionAchievements {
 		}
 	}
 
+	//? if >=26.4 {
+	/*private static final int BLACK_LEATHER_COLOR = ARGB.opaque(
+			DyedItemColor.applyDyes((DyedItemColor) null, java.util.List.of(DyeColor.BLACK)).rgb());
+	*///? }
+
 	private static boolean isBlackLeather(ItemStack stack, net.minecraft.world.item.Item expected) {
+		//? if >=26.4 {
+		/*return stack.is(expected) && DyedItemColor.getOrDefault(stack, DyedItemColor.LEATHER_COLOR) == BLACK_LEATHER_COLOR;
+		*///? } else {
 		return stack.is(expected) && DyedItemColor.getOrDefault(stack, DyedItemColor.LEATHER_COLOR) == DyeColor.BLACK.getTextureDiffuseColor();
+		//? }
 	}
 
 	private static void pollTrade(ServerPlayer player, long currentTick) {

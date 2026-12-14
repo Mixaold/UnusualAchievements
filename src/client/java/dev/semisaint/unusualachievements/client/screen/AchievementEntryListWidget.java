@@ -215,7 +215,19 @@ public final class AchievementEntryListWidget
 		 * Stagger-in only. The rows used to mirror it as a stagger-out while the card faded away, but
 		 * the card now leaves the moment you ask it to, so there is no fade left to play that over.
 		 */
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*@Override
+		public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+			long elapsed = System.currentTimeMillis() - createdAtMs - index * STAGGER_DELAY_MS;
+			float t = clamp01(elapsed / (float) FADE_DURATION_MS);
+			if (t <= 0f) {
+				return;
+			}
+			float alphaT = easeOutCubic(t);
+			int yOffset = (int) ((1f - alphaT) * SLIDE_DISTANCE);
+			draw(graphics, getX(), getY(), getWidth(), getHeight(), alphaT, yOffset);
+		}
+		*///? } elif >=26.1 {
 		@Override
 		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
 			long elapsed = System.currentTimeMillis() - createdAtMs - index * STAGGER_DELAY_MS;

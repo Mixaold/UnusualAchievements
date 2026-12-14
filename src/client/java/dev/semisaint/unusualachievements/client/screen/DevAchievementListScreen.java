@@ -69,7 +69,11 @@ public final class DevAchievementListScreen extends Screen {
 			.build());
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
+	*///? } elif >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
@@ -163,7 +167,16 @@ public final class DevAchievementListScreen extends Screen {
 				return rowHeight;
 			}
 
-			//? if >=26.1 {
+			//? if >=26.4 {
+			/*@Override
+			public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+				int titleColor = hovered ? 0xFFFFFFFF : 0xFFFFD700;
+				int y = getContentY();
+				y = drawLines(graphics, titleLines, getContentX(), y, titleColor);
+				y = drawLines(graphics, descLines, getContentX(), y, 0xFFAAAAAA);
+				drawLines(graphics, conditionLines, getContentX(), y, 0xFF77CCFF);
+			}
+			*///? } elif >=26.1 {
 			@Override
 			public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
 				int titleColor = hovered ? 0xFFFFFFFF : 0xFFFFD700;

@@ -26,7 +26,10 @@ public final class PlayerAvatarWidget extends AbstractWidget {
 		this.playerId = playerId;
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+	*///? } elif >=26.1 {
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 	//? } else {

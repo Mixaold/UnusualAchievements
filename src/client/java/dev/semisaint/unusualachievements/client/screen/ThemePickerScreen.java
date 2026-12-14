@@ -203,11 +203,19 @@ public final class ThemePickerScreen extends Screen {
 			// Every tile answers back. Silence on a locked or already-worn theme reads as a dead
 			// button, which is what made the grid feel unresponsive.
 			if (!tile.unlocked) {
+				//? if >=26.4 {
+				/*playUi(SoundEvents.UI_BUTTON_CLICK, 0.5f, 0.5f);
+				*///? } else {
 				playUi(SoundEvents.UI_BUTTON_CLICK.value(), 0.5f, 0.5f);
+				//? }
 				return;
 			}
 			if (tile.themeId.equals(selectedThemeId)) {
+				//? if >=26.4 {
+				/*playUi(SoundEvents.UI_BUTTON_CLICK, 1.0f, 0.35f);
+				*///? } else {
 				playUi(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 0.35f);
+				//? }
 				return;
 			}
 			selectedThemeId = tile.themeId;
@@ -224,9 +232,15 @@ public final class ThemePickerScreen extends Screen {
 		*///? }
 	}
 
+	//? if >=26.4 {
+	/*private void playUi(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound, float pitch, float volume) {
+		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+	}
+	*///? } else {
 	private void playUi(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
 		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
 	}
+	//? }
 
 	private Tile tileAt(double mouseX, double mouseY) {
 		for (Tile tile : tiles) {
@@ -245,7 +259,13 @@ public final class ThemePickerScreen extends Screen {
 	}
 	*///? }
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float a = graphics.partialTicks();
+	*///? } elif >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 	//? } else {
@@ -282,7 +302,9 @@ public final class ThemePickerScreen extends Screen {
 		for (Tile tile : tiles) {
 			drawTile(graphics, tile, alpha);
 		}
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*super.extractRenderState(graphics);
+		*///? } elif >=26.1 {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		//? } else {
 		/*super.render(graphics, mouseX, mouseY, a);
