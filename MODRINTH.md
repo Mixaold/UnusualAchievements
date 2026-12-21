@@ -18,7 +18,7 @@
 
 **Зависимости:** Fabric API — Required. Больше ничего: ни Cloth Config, ни Mod Menu — настройка идёт файлом, клавиша живёт в ванильном «Управлении».
 
-**Ссылки в форме:** Source code — `https://github.com/Mixaold/UnusualAchievements`, Issue tracker — тот же адрес с `/issues`. Wiki и Discord — пусто. Donation — DonationAlerts через «Other».
+**Ссылки в форме:** Source code — `https://github.com/Mixaold/UnusualAchievements`, Issue tracker — тот же адрес с `/issues`. Wiki и Discord — пусто. Donation — Lava.top (`https://app.lava.top/en/mixaold1337?tabId=donate`) через «Other».
 
 **Client и Server оба Required** потому, что мод регистрирует свои сетевые пакеты и хранит всё на сервере. Клиент без мода не откроет карточку, сервер без мода её не отдаст. При разных версиях ничего не упадёт — мод просто не будет работать.
 
