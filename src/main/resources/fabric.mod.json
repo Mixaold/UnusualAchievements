@@ -30,6 +30,6 @@
 		"fabricloader": ">=${loader}",
 		"minecraft": "${minecraft}",
 		"java": "${java}",
-		"fabric-api": ">=${fabric_api_min}"
+		"${fabric_api_id}": "${fabric_api_min}"
 	}
 }

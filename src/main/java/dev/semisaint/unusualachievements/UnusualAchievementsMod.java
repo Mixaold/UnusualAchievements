@@ -1,5 +1,6 @@
 package dev.semisaint.unusualachievements;
 
+import dev.semisaint.unusualachievements.compat.PlatformEvents;
 import dev.semisaint.unusualachievements.core.CardTheme;
 import dev.semisaint.unusualachievements.fabric.ServerLifecycleHooks;
 import dev.semisaint.unusualachievements.fabric.listener.LavaStandPoller;
@@ -8,22 +9,57 @@ import dev.semisaint.unusualachievements.fabric.listener.custom.CustomAchievemen
 import dev.semisaint.unusualachievements.fabric.network.NetworkingInit;
 import dev.semisaint.unusualachievements.fabric.registry.AchievementDefinitions;
 import dev.semisaint.unusualachievements.fabric.registry.RarityBasis;
-import net.fabricmc.api.ModInitializer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import dev.semisaint.unusualachievements.util.ModLog;
 
-public class UnusualAchievementsMod implements ModInitializer {
+//? if fabric {
+public class UnusualAchievementsMod implements net.fabricmc.api.ModInitializer {
+//? } elif forge {
+/*@net.minecraftforge.fml.common.Mod(UnusualAchievementsMod.MOD_ID)
+public class UnusualAchievementsMod {
+*///? } elif neoforge {
+/*@net.neoforged.fml.common.Mod(UnusualAchievementsMod.MOD_ID)
+public class UnusualAchievementsMod {
+*///? }
 	public static final String MOD_ID = "unusualachievements";
-	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
+	//? if fabric {
 	@Override
 	public void onInitialize() {
+		initCommon();
+	}
+	//? } elif forge {
+	/*//? if >=1.21.4 {
+	public UnusualAchievementsMod(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext ctx) {
+		initCommon();
+		if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) {
+			dev.semisaint.unusualachievements.client.UnusualAchievementsClient.initForge(ctx);
+		}
+	}
+	//? } else {
+	public UnusualAchievementsMod() {
+		initCommon();
+		if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) {
+			dev.semisaint.unusualachievements.client.UnusualAchievementsClient.initForgeLegacy();
+		}
+	}
+	//? }
+	*///? } elif neoforge {
+	/*public UnusualAchievementsMod(net.neoforged.bus.api.IEventBus modBus) {
+		NetworkingInit.registerNeoForge(modBus);
+		initCommon();
+		//? if >=1.21.9 {
+		if (net.neoforged.fml.loading.FMLEnvironment.getDist().isClient()) {
+		//? } else {
+		if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+		//? }
+			dev.semisaint.unusualachievements.client.UnusualAchievementsClient.initNeoForge(modBus);
+		}
+	}
+	*///? }
+
+	private static void initCommon() {
 		AchievementDefinitions.registerAll();
-		// Fail-fast, same policy as duplicate achievement ids: a theme pointing at a renamed
-		// achievement would otherwise just be silently impossible to earn.
 		CardTheme.verifyPairings();
-		// Same reason: an achievement with no rarity basis loses its "once in N" line silently, which
-		// is exactly the kind of miss nobody spots until a player asks why one entry has no number.
 		RarityBasis.verifyCoverage();
 		NetworkingInit.registerCommon();
 		NetworkingInit.registerServer();
@@ -31,6 +67,7 @@ public class UnusualAchievementsMod implements ModInitializer {
 		StatThresholdEvaluator.register();
 		LavaStandPoller.register();
 		CustomAchievementListeners.register();
-		LOGGER.info("Unusual Achievements initialized");
+		PlatformEvents.wire();
+		ModLog.info("Unusual Achievements initialized");
 	}
 }

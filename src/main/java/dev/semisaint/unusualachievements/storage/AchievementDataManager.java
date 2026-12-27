@@ -11,11 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * In-memory cache of per-player progress for the currently loaded world. Unlocks and
- * privacy changes only touch memory + the dirty set; disk writes happen solely through
- * flush(), which callers trigger on disconnect / periodic autosave / server stop.
- */
 public final class AchievementDataManager {
 	private final Path dataDirectory;
 	private final Map<UUID, PlayerAchievementProgress> progressByPlayer = new HashMap<>();
@@ -67,14 +62,12 @@ public final class AchievementDataManager {
 			return;
 		}
 		if (!AchievementStorage.save(fileFor(playerId), toData(progress))) {
-			// Keep it queued so the next autosave / world shutdown retries instead of silently
-			// dropping the unlock that made it dirty.
 			dirty.add(playerId);
 		}
 	}
 
 	public void flushAllDirty() {
-		for (UUID playerId : Set.copyOf(dirty)) {
+		for (UUID playerId : new HashSet<UUID>(dirty)) {
 			flushOne(playerId);
 		}
 	}

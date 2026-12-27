@@ -7,26 +7,19 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Keeps a per-key rolling window of recent (value, tick) entries and counts distinct values still
- * inside the window - for achievements shaped like "do N different things within a short window"
- * (open shulker boxes of 5 different colors within a minute; land kills with 3 different weapon
- * types within 10 seconds). Not persisted - losing this history across a server restart is an
- * acceptable simplification at this window scale (seconds to a minute).
- */
 public final class RollingEventLog<K, V> {
 	private final Map<K, Deque<Entry<V>>> entriesByKey = new HashMap<>();
 
 	public int recordAndCountDistinct(K key, V value, long currentTick, long windowTicks) {
-		Deque<Entry<V>> entries = entriesByKey.computeIfAbsent(key, k -> new ArrayDeque<>());
-		entries.addLast(new Entry<>(value, currentTick));
+		Deque<Entry<V>> entries = entriesByKey.computeIfAbsent(key, k -> new ArrayDeque<Entry<V>>());
+		entries.addLast(new Entry<V>(value, currentTick));
 		long cutoff = currentTick - windowTicks;
-		while (!entries.isEmpty() && entries.peekFirst().tick() < cutoff) {
+		while (!entries.isEmpty() && entries.peekFirst().tick < cutoff) {
 			entries.pollFirst();
 		}
-		Set<V> distinct = new HashSet<>();
+		Set<V> distinct = new HashSet<V>();
 		for (Entry<V> entry : entries) {
-			distinct.add(entry.value());
+			distinct.add(entry.value);
 		}
 		return distinct.size();
 	}
@@ -35,11 +28,10 @@ public final class RollingEventLog<K, V> {
 		entriesByKey.remove(key);
 	}
 
-	/** Drops keys whose whole window has rolled past, so a log keyed per player never outlives them. */
 	public void pruneExpired(long currentTick, long windowTicks) {
 		long cutoff = currentTick - windowTicks;
 		entriesByKey.values().removeIf(entries -> {
-			while (!entries.isEmpty() && entries.peekFirst().tick() < cutoff) {
+			while (!entries.isEmpty() && entries.peekFirst().tick < cutoff) {
 				entries.pollFirst();
 			}
 			return entries.isEmpty();
@@ -50,6 +42,13 @@ public final class RollingEventLog<K, V> {
 		entriesByKey.clear();
 	}
 
-	private record Entry<V>(V value, long tick) {
+	private static final class Entry<V> {
+		final V value;
+		final long tick;
+
+		Entry(V value, long tick) {
+			this.value = value;
+			this.tick = tick;
+		}
 	}
 }

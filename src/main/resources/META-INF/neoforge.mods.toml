@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="${loader_range}"
+license="MIT"
+issueTrackerURL="https://github.com/Mixaold/UnusualAchievements/issues"
+
+[[mods]]
+modId="${id}"
+version="${version}"
+displayName="${name}"
+displayURL="https://github.com/Mixaold/UnusualAchievements"
+logoFile="assets/unusualachievements/icon.png"
+authors="Mixaold"
+description='''Adds 50 hidden achievements, shown on a card other players can read.'''
+
+[[dependencies.${id}]]
+    modId="${loader_id}"
+    type="required"
+    versionRange="${loader_dep_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft}"
+    ordering="NONE"
+    side="BOTH"

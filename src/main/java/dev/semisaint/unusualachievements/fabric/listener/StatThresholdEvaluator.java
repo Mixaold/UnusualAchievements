@@ -1,5 +1,6 @@
 package dev.semisaint.unusualachievements.fabric.listener;
 
+import dev.semisaint.unusualachievements.compat.PlatformEvents;
 import dev.semisaint.unusualachievements.core.AchievementDefinition;
 import dev.semisaint.unusualachievements.core.AchievementRegistry;
 import dev.semisaint.unusualachievements.core.PlayerAchievementProgress;
@@ -7,25 +8,23 @@ import dev.semisaint.unusualachievements.core.StatThresholdRule;
 import dev.semisaint.unusualachievements.fabric.ServerLifecycleHooks;
 import dev.semisaint.unusualachievements.fabric.registry.AchievementDefinitions;
 import dev.semisaint.unusualachievements.util.Guard;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+//? if >=1.21.11 {
+import net.minecraft.resources.Identifier;
+//? } else {
+/*import net.minecraft.resources.ResourceLocation;
+*///? }
 
-/**
- * Batches the stat-threshold check to once every EVALUATION_INTERVAL_TICKS instead of every
- * tick - Fabric API has no generic "a stat changed" callback, and a mixin into the stats
- * counter would be more invasive than this scale of check needs.
- */
 public final class StatThresholdEvaluator {
 	private static final int EVALUATION_INTERVAL_TICKS = 10;
-
 	private static final Guard.Site EVALUATE_SITE = new Guard.Site("stat threshold tick");
 
 	private StatThresholdEvaluator() {
 	}
 
 	public static void register() {
-		ServerTickEvents.END_SERVER_TICK.register(server -> Guard.run(EVALUATE_SITE, () -> {
+		PlatformEvents.onServerTick(server -> Guard.run(EVALUATE_SITE, () -> {
 			if (server.getTickCount() % EVALUATION_INTERVAL_TICKS != 0 || !ServerLifecycleHooks.ready()) {
 				return;
 			}
@@ -45,7 +44,11 @@ public final class StatThresholdEvaluator {
 				continue;
 			}
 			StatThresholdRule rule = (StatThresholdRule) definition.rule();
-			var statId = AchievementDefinitions.vanillaCustomStatId(rule.vanillaCustomStatPath());
+			//? if >=1.21.11 {
+			Identifier statId = AchievementDefinitions.vanillaCustomStatId(rule.vanillaCustomStatPath());
+			//? } else {
+			/*ResourceLocation statId = AchievementDefinitions.vanillaCustomStatId(rule.vanillaCustomStatPath());
+			*///? }
 			if (statId == null) {
 				continue;
 			}

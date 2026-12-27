@@ -30,7 +30,11 @@ public enum RarityBasis {
 	PLAYER_KILLS(Stats.PLAYER_KILLS, "player_kills", 1, true),
 	DEATHS(Stats.DEATHS, "deaths", 1, true),
 	/** Ticks -> hours: 20 ticks a second, 3600 seconds an hour. */
+	//? if >=1.18.2 {
 	PLAY_TIME(Stats.PLAY_TIME, "play_time", 72_000, false),
+	//? } else {
+	/*PLAY_TIME(Stats.PLAY_ONE_MINUTE, "play_time", 72_000, false),
+	*///? }
 	CAKE(Stats.EAT_CAKE_SLICE, "cake", 1, true),
 	ENCHANTS(Stats.ENCHANT_ITEM, "enchants", 1, true),
 	BELL_RINGS(Stats.BELL_RING, "bell_rings", 1, true),
@@ -136,7 +140,7 @@ public enum RarityBasis {
 			}
 		}
 		for (AchievementId id : BY_ACHIEVEMENT.keySet()) {
-			if (AchievementRegistry.get(id).isEmpty()) {
+			if (!AchievementRegistry.get(id).isPresent()) {
 				problems.add("rarity basis points at unknown achievement '" + id.path() + "'");
 			}
 		}

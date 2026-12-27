@@ -58,6 +58,28 @@ def rect(img, x0, y0, x1, y1, color):
             px[x, y] = color
 
 
+def line_px(img, x0, y0, x1, y1, color):
+    px = img.load()
+    dx = abs(x1 - x0)
+    dy = abs(y1 - y0)
+    sx = 1 if x0 < x1 else -1
+    sy = 1 if y0 < y1 else -1
+    err = dx - dy
+    x, y = x0, y0
+    while True:
+        if 3 <= x < W - 3 and 3 <= y < H - 3:
+            px[x, y] = color
+        if x == x1 and y == y1:
+            break
+        e2 = 2 * err
+        if e2 > -dy:
+            err -= dy
+            x += sx
+        if e2 < dx:
+            err += dx
+            y += sy
+
+
 def frame(img, outer, inner, accent):
     """MC-style chiselled border: dark outer line, accent, then a lit inner edge."""
     rect(img, 0, 0, W, 2, outer)
@@ -403,6 +425,258 @@ def amethyst(rnd):
     return img
 
 
+def bedrock(rnd):
+    """Legacy replacement for amethyst on <=1.16.5 (world_bottom)."""
+    img = Image.new("RGB", (W, H))
+    gradient(img, (44, 46, 52), (16, 17, 22), steps=5)
+    tones_upper = [(32, 34, 38), (46, 48, 54), (62, 65, 72), (82, 86, 94), (22, 23, 27)]
+    tones_lower = [(10, 11, 14), (20, 21, 26), (34, 36, 42), (56, 58, 66), (96, 100, 110), (124, 128, 138)]
+    for y in range(4, H - 4, 4):
+        t = y / H
+        x = 4
+        while x < W - 4:
+            bw = rnd.choice([4, 4, 8, 8, 12])
+            if t < 0.55:
+                col = rnd.choice(tones_upper)
+            else:
+                col = rnd.choice(tones_lower) if rnd.random() < 0.72 else rnd.choice(tones_upper)
+            rect(img, x, y, min(W - 4, x + bw), min(H - 4, y + 4), col)
+            if col[0] >= 78:
+                rect(img, x, y, min(W - 4, x + bw), y + 1, shade(col, 1.18))
+            elif col[0] <= 24:
+                rect(img, x, y + 3, min(W - 4, x + bw), min(H - 4, y + 4), (6, 6, 9))
+            x += bw
+    seeds = [(rnd.randrange(14, W - 14), H - rnd.randrange(8, 28)) for _ in range(10)]
+    veins(img, (6, 7, 12), (76, 128, 174), 10, rnd, life=115, branch=0.11, seeds=seeds)
+    for _ in range(8):
+        ox = rnd.randrange(14, W - 20)
+        oy = rnd.randrange(14, H - 48)
+        for _ in range(rnd.randrange(5, 9)):
+            dx = ox + rnd.randrange(0, 9)
+            dy = oy + rnd.randrange(0, 7)
+            rect(img, dx, dy, dx + 2, dy + 2, rnd.choice([(54, 196, 210), (108, 238, 246), (206, 255, 255)]))
+    px = img.load()
+    for _ in range(int(W * (H // 2) * 0.003)):
+        x = rnd.randrange(4, W - 4)
+        y = rnd.randrange(H // 2, H - 4)
+        px[x, y] = rnd.choice([(112, 178, 224), (176, 222, 250)])
+    frame(img, (8, 9, 13), (68, 76, 90), (154, 186, 212))
+    return img
+
+
+def monument(rnd):
+    """Legacy replacement for sculk on <=1.18.2 (warden_ghost -> Elder Guardian no-hit)."""
+    img = Image.new("RGB", (W, H))
+    gradient(img, (18, 44, 44), (8, 20, 22), steps=6)
+    for row, y in enumerate(range(4, H - 4, 12)):
+        off = 0 if row % 2 == 0 else 10
+        for x in range(4 - off, W - 4, 20):
+            x0, x1 = max(4, x), min(W - 4, x + 20)
+            y1 = min(H - 4, y + 12)
+            base = lerp((22, 54, 52), (10, 28, 30), y / H)
+            if rnd.random() < 0.25:
+                base = shade(base, rnd.choice([0.84, 1.16]))
+            rect(img, x0, y, x1, y1, base)
+            rect(img, x0, y, x1, y + 1, shade(base, 1.32))
+            rect(img, x0, y1 - 1, x1, y1, shade(base, 0.58))
+            rect(img, x0, y, x0 + 1, y1, shade(base, 1.18))
+            rect(img, x1 - 1, y, x1, y1, shade(base, 0.58))
+            if rnd.random() < 0.28 and (x1 - x0) >= 14:
+                rect(img, x0 + 4, y + 3, x1 - 4, y1 - 3, shade(base, 0.78))
+                rect(img, x0 + 5, y + 4, x1 - 5, y1 - 4, shade(base, 1.08))
+    speckle(img, [(34, 82, 76), (12, 32, 34), (48, 108, 98)], 0.06, rnd, size=2)
+    px = img.load()
+    guardians = [(68, 128), (192, 78)]
+    line_px(img, 68, 128, 192, 78, (54, 152, 146))
+    for i in range(0, 124, 3):
+        t = i / 124.0
+        lx = int(68 + (192 - 68) * t)
+        ly = int(128 + (78 - 128) * t)
+        rect(img, lx, ly, lx + 2, ly + 1, (226, 134, 62) if (i // 3) % 2 == 0 else (120, 236, 224))
+    for gx, gy in guardians:
+        for dx, dy in DIRS8:
+            sx, sy = gx + dx * 13, gy + dy * 13
+            line_px(img, gx + dx * 8, gy + dy * 8, sx, sy, (86, 128, 136))
+            rect(img, sx - 1, sy - 1, sx + 1, sy + 1, (164, 186, 184))
+        rect(img, gx - 9, gy - 9, gx + 10, gy + 10, (56, 78, 86))
+        rect(img, gx - 8, gy - 8, gx + 9, gy + 9, (182, 186, 174))
+        rect(img, gx - 8, gy - 8, gx + 9, gy - 6, (214, 216, 206))
+        rect(img, gx - 8, gy + 7, gx + 9, gy + 9, (124, 134, 130))
+        rect(img, gx - 5, gy - 3, gx + 6, gy + 4, (44, 58, 64))
+        rect(img, gx - 4, gy - 2, gx + 5, gy + 3, (236, 240, 234))
+        rect(img, gx - 2, gy - 2, gx + 3, gy + 3, (218, 92, 42))
+        rect(img, gx - 1, gy - 1, gx + 2, gy + 2, (255, 174, 88))
+    for lx, ly in ((34, 48), (222, 146), (130, 166), (138, 34)):
+        for r in range(14, 5, -1):
+            for yy in range(ly - r, ly + r + 1):
+                for xx in range(lx - r, lx + r + 1):
+                    if 4 <= xx < W - 4 and 4 <= yy < H - 4 and (xx - lx) ** 2 + (yy - ly) ** 2 < r * r:
+                        if (xx + yy) % 2 == 0 and rnd.random() < 0.22 * (1 - (r - 5) / 10):
+                            px[xx, yy] = lerp((26, 86, 84), (124, 224, 214), 1 - (r - 5) / 10)
+        rect(img, lx - 5, ly - 5, lx + 6, ly + 6, (62, 142, 136))
+        rect(img, lx - 4, ly - 4, lx + 5, ly + 5, (142, 220, 214))
+        rect(img, lx - 2, ly - 2, lx + 3, ly + 3, (236, 255, 252))
+    for kx in (18, 30, 96, 164, 234, 244):
+        kh = rnd.randrange(22, 54)
+        for i in range(kh):
+            ox = 1 if (i // 6) % 2 == 0 else -1
+            rect(img, kx + ox, H - 4 - i, kx + ox + 3, H - 3 - i, (26, 92, 68) if i % 3 else (42, 126, 88))
+    frame(img, (8, 16, 18), (58, 108, 102), (196, 202, 188))
+    return img
+
+
+def mineshaft(rnd):
+    """Legacy replacement for cherry on 1.12.2 (bee_gauntlet -> 3 Cave Spiders no helmet)."""
+    img = Image.new("RGB", (W, H))
+    gradient(img, (34, 30, 34), (14, 12, 16), steps=5)
+    speckle(img, [(46, 42, 46), (22, 20, 24), (58, 54, 58)], 0.16, rnd, size=2)
+    for ly, x0, x1 in ((46, 4, W - 4), (124, 4, 168), (168, 86, W - 4)):
+        rect(img, x0, ly, x1, ly + 10, (108, 74, 40))
+        rect(img, x0, ly, x1, ly + 2, (140, 98, 54))
+        rect(img, x0, ly + 8, x1, ly + 10, (68, 46, 24))
+        for px_ in range(x0 + 8, x1 - 8, 22):
+            rect(img, px_, ly + 2, px_ + 1, ly + 8, (76, 52, 28))
+    for fx, y0, y1 in ((28, 56, H - 4), (154, 56, 124), (218, 56, 168), (94, 134, H - 4)):
+        rect(img, fx, y0, fx + 8, y1, (94, 64, 34))
+        rect(img, fx, y0, fx + 2, y1, (124, 86, 48))
+        rect(img, fx + 6, y0, fx + 8, y1, (60, 40, 22))
+    sx, sy = 76, 98
+    px = img.load()
+    for r in range(24, 8, -1):
+        for yy in range(sy - r, sy + 26 + r):
+            for xx in range(sx - r, sx + 26 + r):
+                if 4 <= xx < W - 4 and 4 <= yy < H - 4:
+                    dist2 = (xx - (sx + 13)) ** 2 + (yy - (sy + 13)) ** 2
+                    if dist2 < (r + 12) ** 2 and rnd.random() < 0.08 * (1 - r / 26):
+                        px[xx, yy] = lerp((64, 34, 18), (186, 94, 32), 1 - r / 26)
+    rect(img, sx, sy, sx + 26, sy + 26, (16, 20, 28))
+    rect(img, sx + 8, sy + 10, sx + 18, sy + 20, (214, 92, 24))
+    rect(img, sx + 10, sy + 12, sx + 16, sy + 18, (255, 198, 66))
+    rect(img, sx + 12, sy + 13, sx + 14, sy + 16, (255, 248, 200))
+    bar_hi, bar_lo = (98, 124, 146), (48, 64, 82)
+    for b in (0, 6, 12, 18, 24):
+        rect(img, sx + b, sy, sx + b + 2, sy + 26, bar_hi)
+        rect(img, sx + b + 1, sy, sx + b + 2, sy + 26, bar_lo)
+        rect(img, sx, sy + b, sx + 26, sy + b + 2, bar_hi)
+        rect(img, sx, sy + b + 1, sx + 26, sy + b + 2, bar_lo)
+    def cobweb_block(cx, cy, sz=22):
+        hi, lo = (230, 234, 240), (156, 164, 174)
+        line_px(img, cx, cy, cx + sz, cy + sz, hi)
+        line_px(img, cx + sz, cy, cx, cy + sz, hi)
+        line_px(img, cx + sz // 2, cy, cx + sz // 2, cy + sz, lo)
+        line_px(img, cx, cy + sz // 2, cx + sz, cy + sz // 2, lo)
+        for inset in (3, 7):
+            x0, y0, x1, y1 = cx + inset, cy + inset, cx + sz - inset, cy + sz - inset
+            line_px(img, x0 + 2, y0, x1 - 2, y0, hi if inset == 3 else lo)
+            line_px(img, x0 + 2, y1, x1 - 2, y1, hi if inset == 3 else lo)
+            line_px(img, x0, y0 + 2, x0, y1 - 2, hi if inset == 3 else lo)
+            line_px(img, x1, y0 + 2, x1, y1 - 2, hi if inset == 3 else lo)
+    for wx, wy, wsz in ((36, 56, 26), (128, 56, 24), (192, 56, 24), (168, 144, 22), (4, 134, 24), (228, 178, 24)):
+        cobweb_block(wx, wy, wsz)
+    for tx, ty0, ty1 in ((184, 56, 108), (118, 56, 92), (240, 56, 128), (58, 134, 174)):
+        line_px(img, tx, ty0, tx, ty1, (186, 192, 200))
+        rect(img, tx - 4, ty1, tx + 5, ty1 + 6, (16, 36, 40))
+        rect(img, tx - 3, ty1 + 1, tx + 4, ty1 + 5, (24, 52, 56))
+        rect(img, tx - 2, ty1 + 2, tx, ty1 + 4, (226, 34, 34))
+        rect(img, tx + 1, ty1 + 2, tx + 3, ty1 + 4, (226, 34, 34))
+        px[tx - 2, ty1 + 2] = (255, 140, 120)
+        px[tx + 1, ty1 + 2] = (255, 140, 120)
+    for ex, ey in ((14, 96), (176, 186), (126, 186)):
+        rect(img, ex, ey, ex + 2, ey + 2, (206, 28, 28))
+        rect(img, ex + 4, ey, ex + 6, ey + 2, (206, 28, 28))
+    frame(img, (18, 12, 10), (108, 72, 38), (206, 198, 186))
+    return img
+
+
+def stormgold(rnd):
+    """Legacy replacement for copper on <=1.16.5 (lightning_farmer)."""
+    img = Image.new("RGB", (W, H))
+    gradient(img, (16, 20, 42), (34, 42, 72), steps=7)
+    px = img.load()
+    for cx, cy, cw, ch, col in (
+        (4, 4, 86, 32, (12, 15, 32)),
+        (74, 4, 110, 38, (10, 12, 28)),
+        (164, 4, 92, 34, (14, 18, 36)),
+        (24, 24, 96, 18, (22, 28, 52)),
+        (134, 22, 106, 20, (24, 30, 56)),
+    ):
+        rect(img, cx, cy, min(W - 4, cx + cw), cy + ch, col)
+        rect(img, cx + 4, cy + ch, min(W - 4, cx + cw - 4), cy + ch + 4, shade(col, 1.25))
+    ox = W // 2 + 12
+    for r in range(36, 6, -2):
+        for yy in range(4, min(58, 14 + r)):
+            for xx in range(max(4, ox - r), min(W - 4, ox + r)):
+                if (xx - ox) ** 2 + (yy - 16) ** 2 < r * r and (xx + yy) % 2 == 0 and rnd.random() < 0.22:
+                    px[xx, yy] = lerp((36, 52, 92), (124, 188, 248), 1 - r / 36)
+    for _ in range(190):
+        rx = rnd.randrange(6, W - 6)
+        ry = rnd.randrange(26, H - 24)
+        ln = rnd.randrange(6, 12)
+        rc = rnd.choice([(74, 98, 146), (104, 138, 192), (56, 74, 114)])
+        for i in range(ln):
+            xx = rx - i // 3
+            yy = ry + i
+            if 4 <= xx < W - 4 and 4 <= yy < H - 14:
+                px[xx, yy] = rc
+    rect(img, 4, H - 18, W - 4, H - 4, (24, 28, 42))
+    rect(img, 4, H - 18, W - 4, H - 16, (44, 52, 74))
+    def gold_block(bx, by, sz=16):
+        bw = min(sz, W - 4 - bx)
+        bh = min(sz, H - 4 - by)
+        if bw <= 0 or bh <= 0:
+            return
+        rect(img, bx, by, bx + bw, by + bh, (226, 174, 36))
+        rect(img, bx, by, bx + bw, by + 2, (255, 236, 126))
+        rect(img, bx, by, bx + 2, by + bh, (248, 212, 74))
+        rect(img, bx, by + bh - 2, bx + bw, by + bh, (148, 98, 16))
+        rect(img, bx + bw - 2, by, bx + bw, by + bh, (162, 110, 20))
+        if bw >= 12 and bh >= 12:
+            rect(img, bx + 3, by + 3, bx + bw - 3, by + bh - 3, (238, 192, 46))
+            rect(img, bx + 4, by + 4, bx + 8, by + 6, (255, 248, 186))
+    cx_mid = W // 2
+    for ty, count in ((H - 20, 9), (H - 36, 5), (H - 52, 1)):
+        start_x = cx_mid - (count * 16) // 2
+        for i in range(count):
+            gold_block(start_x + i * 16, ty, 16)
+    apex_x, apex_y = cx_mid, H - 52
+    pts = [(ox, 4)]
+    steps_n = 14
+    for s in range(1, steps_n + 1):
+        t = s / steps_n
+        target_x = int(ox + (apex_x - ox) * t)
+        nx = apex_x if s == steps_n else max(18, min(W - 18, target_x + rnd.randrange(-18, 19)))
+        ny = apex_y if s == steps_n else int(4 + (apex_y - 4) * t)
+        pts.append((nx, ny))
+    for i in range(len(pts) - 1):
+        x0, y0 = pts[i]
+        x1, y1 = pts[i + 1]
+        for dx in (-3, -2, -1, 1, 2, 3):
+            col = (72, 140, 232) if abs(dx) == 3 else (126, 202, 255)
+            line_px(img, x0 + dx, y0, x1 + dx, y1, col)
+        line_px(img, x0, y0, x1, y1, (250, 254, 255))
+        line_px(img, x0 + 1, y0, x1 + 1, y1, (226, 246, 255))
+        if 2 <= i <= steps_n - 3 and rnd.random() < 0.55:
+            bdir = -1 if i % 2 == 0 else 1
+            bx, by = x1, y1
+            for _ in range(rnd.randrange(3, 6)):
+                bnx = max(8, min(W - 8, bx + bdir * rnd.randrange(8, 20)))
+                bny = min(H - 22, by + rnd.randrange(7, 15))
+                line_px(img, bx, by - 1, bnx, bny - 1, (96, 174, 248))
+                line_px(img, bx, by, bnx, bny, (224, 246, 255))
+                bx, by = bnx, bny
+    veins(img, (118, 204, 255), (255, 252, 210), 6, rnd, life=42, branch=0.14, seeds=[(apex_x, apex_y + 2)] * 6)
+    rect(img, apex_x - 9, apex_y - 2, apex_x + 10, apex_y + 3, (124, 204, 255))
+    rect(img, apex_x - 6, apex_y - 4, apex_x + 7, apex_y + 4, (206, 242, 255))
+    rect(img, apex_x - 3, apex_y - 3, apex_x + 4, apex_y + 3, (255, 255, 255))
+    for _ in range(36):
+        sx = apex_x + rnd.randrange(-46, 47)
+        sy = apex_y + rnd.randrange(-24, 28)
+        s = rnd.choice([1, 2])
+        rect(img, sx, sy, sx + s, sy + s, rnd.choice([(255, 240, 128), (255, 255, 255), (132, 212, 255)]))
+    frame(img, (14, 16, 28), (168, 122, 28), (252, 218, 76))
+    return img
+
+
 THEMES = [
     ("nether", "Пепел и лава", nether),
     ("end", "Пустота Края", end),
@@ -416,6 +690,10 @@ THEMES = [
     ("mushroom", "Грибной остров", mushroom),
     ("cherry", "Цветущая сакура", cherry),
     ("amethyst", "Аметистовая жеода", amethyst),
+    ("bedrock", "Глубины бедрока", bedrock),
+    ("monument", "Тёмный монумент", monument),
+    ("mineshaft", "Паучья шахта", mineshaft),
+    ("stormgold", "Грозовое золото", stormgold),
 ]
 
 if __name__ == "__main__":

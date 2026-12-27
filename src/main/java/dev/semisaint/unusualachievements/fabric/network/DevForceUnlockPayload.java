@@ -2,37 +2,56 @@ package dev.semisaint.unusualachievements.fabric.network;
 
 import dev.semisaint.unusualachievements.UnusualAchievementsMod;
 import dev.semisaint.unusualachievements.compat.Compat;
-
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/**
- * Dev/QA-only: asks the server to force-unlock one achievement id for the sender, bypassing its
- * real trigger condition. With ~50 custom-event achievements (storms, specific mob combos,
- * timing windows), living through each condition for real on every test pass is not realistic -
- * this lets DevAchievementListScreen verify the unlock -> packet -> HUD -> card path in isolation.
- * Gated server-side on operator permission, never on a build flag.
- */
-public record DevForceUnlockPayload(String achievementId) implements CustomPacketPayload {
-	public static final CustomPacketPayload.Type<DevForceUnlockPayload> TYPE =
-		new CustomPacketPayload.Type<>(Compat.id(UnusualAchievementsMod.MOD_ID, "dev_force_unlock"));
-	public static final StreamCodec<FriendlyByteBuf, DevForceUnlockPayload> STREAM_CODEC =
-		CustomPacketPayload.codec(DevForceUnlockPayload::write, DevForceUnlockPayload::new);
+//? if >=1.21 {
+public final class DevForceUnlockPayload implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+	public static final Type<DevForceUnlockPayload> TYPE =
+		new Type<>(Compat.id(UnusualAchievementsMod.MOD_ID, "dev_force_unlock"));
+	public static final net.minecraft.network.codec.StreamCodec<FriendlyByteBuf, DevForceUnlockPayload> STREAM_CODEC =
+		net.minecraft.network.protocol.common.custom.CustomPacketPayload.codec(DevForceUnlockPayload::writeBuf, DevForceUnlockPayload::readBuf);
 
-	/** Bounded like SelectThemePayload: every real id is a short snake_case word. */
-	private static final int MAX_ACHIEVEMENT_ID_LENGTH = 64;
-
-	private DevForceUnlockPayload(FriendlyByteBuf buf) {
-		this(buf.readUtf(MAX_ACHIEVEMENT_ID_LENGTH));
+	@Override
+	public Type<? extends net.minecraft.network.protocol.common.custom.CustomPacketPayload> type() {
+		return TYPE;
 	}
+//? } elif neoforge && <=1.20.4 {
+/*public final class DevForceUnlockPayload implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+	public static final net.minecraft.resources.ResourceLocation ID =
+		Compat.id(UnusualAchievementsMod.MOD_ID, "dev_force_unlock");
 
-	private void write(FriendlyByteBuf buf) {
-		buf.writeUtf(achievementId, MAX_ACHIEVEMENT_ID_LENGTH);
+	@Override
+	public net.minecraft.resources.ResourceLocation id() {
+		return ID;
 	}
 
 	@Override
-	public Type<? extends CustomPacketPayload> type() {
-		return TYPE;
+	public void write(FriendlyByteBuf buf) {
+		writeBuf(buf);
+	}
+*///? } else {
+/*public final class DevForceUnlockPayload {
+	public static final net.minecraft.resources.ResourceLocation ID =
+		Compat.id(UnusualAchievementsMod.MOD_ID, "dev_force_unlock");
+*///? }
+
+	private static final int MAX_ACHIEVEMENT_ID_LENGTH = 64;
+
+	private final String achievementId;
+
+	public DevForceUnlockPayload(String achievementId) {
+		this.achievementId = achievementId;
+	}
+
+	public String achievementId() {
+		return achievementId;
+	}
+
+	public void writeBuf(FriendlyByteBuf buf) {
+		buf.writeUtf(achievementId, MAX_ACHIEVEMENT_ID_LENGTH);
+	}
+
+	public static DevForceUnlockPayload readBuf(FriendlyByteBuf buf) {
+		return new DevForceUnlockPayload(buf.readUtf(MAX_ACHIEVEMENT_ID_LENGTH));
 	}
 }

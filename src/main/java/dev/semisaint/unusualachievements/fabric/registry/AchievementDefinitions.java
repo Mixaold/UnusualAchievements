@@ -13,6 +13,7 @@ import net.minecraft.resources.Identifier;
 /*import net.minecraft.resources.ResourceLocation;
 *///? }
 
+import java.util.HashMap;
 import java.util.Map;
 
 public final class AchievementDefinitions {
@@ -84,14 +85,23 @@ public final class AchievementDefinitions {
 	 * Identifier instance vanilla registered (e.g. Stats.EAT_CAKE_SLICE), not a reconstructed equivalent.
 	 */
 	//? if >=1.21.11 {
-	private static final Map<String, Identifier> VANILLA_CUSTOM_STAT_IDS = Map.of(
+	private static final Map<String, Identifier> VANILLA_CUSTOM_STAT_IDS = new HashMap<>();
 	//? } else {
-	/*private static final Map<String, ResourceLocation> VANILLA_CUSTOM_STAT_IDS = Map.of(
+	/*private static final Map<String, ResourceLocation> VANILLA_CUSTOM_STAT_IDS = new HashMap<>();
 	*///? }
-		"eat_cake_slice", Stats.EAT_CAKE_SLICE,
-		"enchant_item", Stats.ENCHANT_ITEM,
-		"bell_ring", Stats.BELL_RING
-	);
+
+	static {
+		VANILLA_CUSTOM_STAT_IDS.put("eat_cake_slice", Stats.EAT_CAKE_SLICE);
+		VANILLA_CUSTOM_STAT_IDS.put("enchant_item", Stats.ENCHANT_ITEM);
+		VANILLA_CUSTOM_STAT_IDS.put("bell_ring", Stats.BELL_RING);
+	}
+
+	private static Map<String, LocalizedText> locales(String k1, LocalizedText v1, String k2, LocalizedText v2) {
+		Map<String, LocalizedText> m = new HashMap<>();
+		m.put(k1, v1);
+		m.put(k2, v2);
+		return m;
+	}
 
 	private AchievementDefinitions() {
 	}
@@ -117,7 +127,7 @@ public final class AchievementDefinitions {
 	private static void registerFlagship() {
 		AchievementRegistry.register(new AchievementDefinition(
 			PYROMANCERS_HANDSHAKE,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Рукопожатие пиромана",
 					"Забей крипера насмерть голыми руками, стоя в лаве во время грозы.",
 					"Страховка это не покрывает."),
@@ -133,7 +143,7 @@ public final class AchievementDefinitions {
 	private static void registerTier1Common() {
 		AchievementRegistry.register(new AchievementDefinition(
 			CAKE_ADDICT,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Королевство пирожных", "Съешь 50 кусков торта.",
 					"Ни одного дня рождения не было. Тебе просто нравится торт."),
 				"en_us", new LocalizedText("Cake Kingdom", "Eat 50 slices of cake.",
@@ -144,7 +154,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			PAPERWORK_DEMON,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Бумажный демон", "Зачаруй 25 предметов на столе зачарования.",
 					"Библиотекарь давно сменил номер."),
 				"en_us", new LocalizedText("Paperwork Demon", "Enchant 25 items at an enchanting table.",
@@ -155,7 +165,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			BELL_RINGER,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Звонарь", "Ударь по колоколу деревни 30 раз.",
 					"Жители уже не реагируют. Им всё равно."),
 				"en_us", new LocalizedText("Bell Ringer", "Ring a village bell 30 times.",
@@ -169,7 +179,7 @@ public final class AchievementDefinitions {
 	private static void registerTier1bSimpleButUnusual() {
 		AchievementRegistry.register(new AchievementDefinition(
 			NO_REASON,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Без особой причины", "Съешь плод хоруса, будучи полностью сытым.",
 					"Голод тут ни при чём."),
 				"en_us", new LocalizedText("No Particular Reason", "Eat a chorus fruit while completely full.",
@@ -180,7 +190,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			BAD_FOOD_CRITIC,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Плохой критик", "Съешь ядовитую картошку.",
 					"В отзыве ты поставишь один балл. Если доживёшь до отзыва."),
 				"en_us", new LocalizedText("Bad Food Critic", "Eat a poisonous potato.",
@@ -191,7 +201,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			HONEST_SLEEP,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Спал без обмана",
 					"Пролежи в кровати до самого утра так, чтобы ночь прошла естественно, без обычного ускорения времени.",
 					"Ты единственный, кто сделал это по-настоящему честно."),
@@ -204,7 +214,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			FALLING_STAR,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Падающая звезда", "Убей моба в прыжке, падая с высоты минимум 4 блоков.",
 					"Гравитация — тоже оружие. Причём бесплатное."),
 				"en_us", new LocalizedText("Falling Star", "Kill a mob mid-air while falling from at least 4 blocks up.",
@@ -215,7 +225,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			NOON_DEAL,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Ровно в полдень", "Заверши сделку с жителем точно в игровой полдень.",
 					"Житель даже не понял, что стал частью ритуала."),
 				"en_us", new LocalizedText("High Noon Deal", "Complete a villager trade at exactly in-game noon.",
@@ -226,7 +236,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			JUST_BECAUSE,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Просто так", "Съешь золотое яблоко на полном здоровье, вне боя.",
 					"Экономика мира только что тихо заплакала."),
 				"en_us", new LocalizedText("Just Because", "Eat a golden apple at full health, outside of combat.",
@@ -237,7 +247,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			TRUCE,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Временное перемирие",
 					"Простой в 3 блоках от крипера 30 секунд, не спровоцировав взрыв.",
 					"Пока что вы оба делаете вид, что всё нормально."),
@@ -250,7 +260,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			INSURANCE_SPEEDRUN,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Скоростная страховка",
 					"Установи точку возрождения и умри в течение 10 секунд.",
 					"Страховка оформлена и использована в рекордный срок."),
@@ -263,7 +273,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			FOURTH_WALL,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Ачивка за ачивки",
 					"Открой собственную карточку достижений 10 раз за один заход.",
 					"Я честно не думал, что кто-то будет делать это специально."),
@@ -276,7 +286,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			NOTHING_TO_SEE,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Нечего смотреть", "Открой карточку игрока, у которого пока нет ни одного достижения.",
 					"Ты заглянул. Там было пусто."),
 				"en_us", new LocalizedText("Nothing To See", "Open another player's card while they have zero achievements unlocked.",
@@ -287,7 +297,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			SINGLE_QUESTION,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Ёмко", "Напиши в чат сообщение, состоящее ровно из одного символа «?».",
 					"Исчерпывающий вопрос. Исчерпывающий ответ так и не пришёл."),
 				"en_us", new LocalizedText("Concise", "Send a chat message consisting of exactly one character: \"?\".",
@@ -298,7 +308,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			POLITE_TO_MONSTERS,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Вежливость превыше всего",
 					"Взаимодействуй (правый клик) с враждебным мобом голой рукой.",
 					"Он не оценил жест."),
@@ -311,7 +321,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			WRONG_ANIMAL,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Не туда постригся",
 					"Попробуй постричь ножницами моба, которого нельзя постричь (например, корову).",
 					"Шерсти там не было. Ты всё равно попробовал."),
@@ -324,7 +334,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			RAIN_FIRE,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Костёр под дождём",
 					"Разожги костёр (кремнём и сталью) во время дождя.",
 					"Физику это не остановило. Тебя тоже."),
@@ -337,7 +347,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			GOTH_PHASE,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Готическая фаза",
 					"Надень полный комплект кожаной брони, окрашенной в чёрный цвет.",
 					"Все проходят через это. Не все документируют."),
@@ -350,7 +360,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			STATUE,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Живая статуя",
 					"Не двигайся и не поворачивай камеру 60 секунд подряд ночью.",
 					"Рекорд не засчитан только потому, что его никто не мерил."),
@@ -363,7 +373,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			NOISE_COMPLAINT,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Жалоба соседей", "Сыграй на нотном блоке (правый клик) ночью.",
 					"Соседей нет. Жалоба всё равно есть."),
 				"en_us", new LocalizedText("Noise Complaint", "Play a note block at night.",
@@ -374,7 +384,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			WRONG_TIME,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Не вовремя", "Попробуй лечь спать днём.",
 					"Кровать оценила энтузиазм, но не поддержала."),
 				"en_us", new LocalizedText("Bad Timing", "Try to go to sleep during the day.",
@@ -385,7 +395,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			WRONG_TARGET,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Не с тем поговорил",
 					"Взаимодействуй с ламой странствующего торговца вместо него самого.",
 					"Лама тоже не поняла, что происходит."),
@@ -398,7 +408,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			GROUNDHOG_DAY,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("День сурка", "Проспи 5 ночей подряд в одной и той же кровати.",
 					"Однообразие — тоже стиль жизни."),
 				"en_us", new LocalizedText("Groundhog Day", "Sleep 5 nights in a row in the same bed.",
@@ -412,7 +422,7 @@ public final class AchievementDefinitions {
 	private static void registerTier2Uncommon() {
 		AchievementRegistry.register(new AchievementDefinition(
 			SHULKER_COLLECTOR,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Коллекционер шалкеров",
 					"Открой шалкеры пяти разных цветов за одну минуту.",
 					"Ты явно готовился к переезду."),
@@ -425,7 +435,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			STARING_CONTEST,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Гляделки",
 					"Разозли эндермена, находясь вообще без брони, и продержись рядом 10 секунд без урона.",
 					"Он моргнул первым. Наверное."),
@@ -438,7 +448,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			CAVALRY_DUEL,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Дуэль наездников",
 					"Убей жокея (зомби верхом на курице), сам сидя верхом на лошади.",
 					"Кавалерия против пехоты. Не совсем честно."),
@@ -451,7 +461,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			MOOSHROOM_LIGHTNING,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Грозовая корова",
 					"Стой рядом, когда молния ударит в грибную корову и изменит её тип.",
 					"Наука бессильна. Молния — нет."),
@@ -464,7 +474,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			LAST_INGOT_GAMBLE,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Последний слиток",
 					"Отдай пиглину в обмен свой единственный золотой слиток.",
 					"Ты поставил всё на кон ради шанса получить гнилую плоть."),
@@ -477,7 +487,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			BLIND_MARKSMAN,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Слепой снайпер",
 					"Убей моба выстрелом из лука или арбалета, находясь под эффектом Слепоты.",
 					"Ты не видел, куда стрелял. Оно сработало."),
@@ -493,7 +503,7 @@ public final class AchievementDefinitions {
 	private static void registerTier3Rare() {
 		AchievementRegistry.register(new AchievementDefinition(
 			ANVIL_OF_REGRET,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Наковальня сожалений",
 					"Сломай блок под наковальней и погибни от её падения в течение 5 сек.",
 					"Физика — точная наука. Ты — не физик."),
@@ -506,7 +516,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			FRIENDLY_FIRE_APOLOGY,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Извини за дружественный огонь",
 					"Ударь железного голема и погибни от его ответного удара в течение 5 секунд.",
 					"Он не умеет прощать. Он умеет бить."),
@@ -519,7 +529,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			LIGHTNING_FARMER,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Молния на заказ",
 					"Стоя на блоке золота во время грозы, убей моба ударом молнии, вызванной трезубцем, "
 						+ "зачарованным на призыв молний.",
@@ -534,7 +544,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			LAST_WORDS,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Последнее слово",
 					"Напиши в чат сообщение, заканчивающееся словом «прощайте», и умри в течение 30 сек.",
 					"Драматично. Ты явно это распланировал."),
@@ -547,7 +557,19 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			WORLD_BOTTOM,
-			Map.of(
+			//? if <=1.16.5 {
+			/*locales(
+				"ru_ru", new LocalizedText("Дно мира",
+					"Сломай любой блок на глубине Y ≤ 4 в Верхнем мире, будучи единственным игроком на сервере.",
+					"Здесь тебя никто не услышит. И это радует."),
+				"en_us", new LocalizedText("Bottom Of The World",
+					"Break any block at Y ≤ 4 in the Overworld while you're the only player on the server.",
+					"No one can hear you down here. That's a comfort.")
+			),
+			"unthemed",
+			new CustomEventRule("break a block at Y<=4 in the Overworld while alone on the server")
+			*///? } else {
+			locales(
 				"ru_ru", new LocalizedText("Дно мира",
 					"Сломай любой блок на глубине Y ≤ -60 в Верхнем мире, будучи единственным игроком на сервере.",
 					"Здесь тебя никто не услышит. И это радует."),
@@ -557,10 +579,11 @@ public final class AchievementDefinitions {
 			),
 			"unthemed",
 			new CustomEventRule("break a block at Y<=-60 in the Overworld while alone on the server")
+			//? }
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			BEDTIME_BOMB,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Отбой в аду",
 					"Попробуй лечь спать в Нижнем мире или Энде и выживи во взрыве кровати.",
 					"Кровать не одобрила локацию. И сказала об этом громко."),
@@ -573,7 +596,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			SLEPT_THROUGH_THE_RAID,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Проспал нашествие",
 					"Ляг спать во время рейда иллагеров и доспи до утра, пока рейд ещё идёт.",
 					"Иллагеры так и не поняли, куда ты делся."),
@@ -586,7 +609,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			OWN_TNT_DEATH,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Сам себе сапёр",
 					"Подожги TNT и погибни от его взрыва в течение нескольких секунд.",
 					"Инструкция по безопасности лежала рядом. Ты даже не открывал её..."),
@@ -599,7 +622,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			TRADE_BETRAYAL,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Клятвопреступник",
 					"Убей жителя в течение 5 секунд после сделки с ним.",
 					"Гарантийный талон он выписать не успел."),
@@ -612,7 +635,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			BURIED_ALIVE_ESCAPE,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Похоронен заживо (почти)",
 					"Получи урон от удушения в блоке и останься в живых с менее чем 2 сердцами здоровья.",
 					"Клаустрофобия — это теперь личное."),
@@ -625,7 +648,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			BEE_GAUNTLET,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Пчелиный гнев",
 					"Получи урон от трёх разных пчёл в течение 5 секунд, не имея шлема на голове.",
 					"Пчёлы запомнили твоё лицо. В прямом смысле."),
@@ -638,7 +661,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			TRIPLE_KILL,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Тройное попадание",
 					"Убей трёх мобов за 10 секунд, каждый раз — новым видом оружия.",
 					"Статистика говорит — это либо мастерство, либо паника."),
@@ -651,7 +674,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			SNOWBALL_ASSASSIN,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Снежный убийца",
 					"Столкни моба снежком в пропасть так, чтобы он погиб от падения.",
 					"Технически ты его не бил. Технически он мёртв."),
@@ -667,7 +690,7 @@ public final class AchievementDefinitions {
 	private static void registerTier4VeryRare() {
 		AchievementRegistry.register(new AchievementDefinition(
 			MINECART_KIDNAPPING,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Вагонетка-похититель",
 					"Прокати жителя в вагонетке без остановки минимум минуту.",
 					"Согласия у него никто не спрашивал. Едет молча — а что ему остаётся?)"),
@@ -680,7 +703,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			ELYTRA_DENIAL,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Свобода отменяется",
 					"Раскрой элитру и разбейся о землю в течение 2 сек после старта полёта.",
 					"Полёт и посадка — почти одновременно. Рекорд, которым не гордятся."),
@@ -693,7 +716,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			HAIRS_BREADTH_DUEL,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Дуэль на волоске",
 					"Убей другого игрока, если у вас обоих было пол-сердца в момент удара (нужен второй игрок).",
 					"Что-ж, тебе повезло чуть больше."),
@@ -706,7 +729,19 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			WARDEN_GHOST,
-			Map.of(
+			//? if <=1.18.2 {
+			/*locales(
+				"ru_ru", new LocalizedText("Тише, чем тишина",
+					"Нанеси смертельный удар Древнему стражу, ни разу не получив от него урон за всю встречу.",
+					"Его лазер так и не коснулся тебя. Вот это мастерство — или удача."),
+				"en_us", new LocalizedText("Quieter Than Silence",
+					"Deal the killing blow to an Elder Guardian without ever taking damage from it during the whole encounter.",
+					"Its laser never even touched you. That's skill - or luck.")
+			),
+			"unthemed",
+			new CustomEventRule("kill an Elder Guardian that has never damaged you")
+			*///? } else {
+			locales(
 				"ru_ru", new LocalizedText("Тише, чем тишина",
 					"Нанеси смертельный удар Стражу, ни разу не получив от него урон за всю встречу.",
 					"Он тебя даже не услышал. Вот это мастерство — или удача."),
@@ -716,10 +751,11 @@ public final class AchievementDefinitions {
 			),
 			"unthemed",
 			new CustomEventRule("kill a Warden that has never damaged you")
+			//? }
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			DRAGON_NO_TOTEM,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("На честном слове",
 					"Нанеси добивающий удар Дракону Края, имея пол-сердца здоровья и ни одного Тотема "
 						+ "Бессмертия в инвентаре.",
@@ -734,7 +770,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			NAKED_KING,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Голый король",
 					"Убей Иссушителя, не имея на себе ни одного предмета брони.",
 					"Броня — это костыль для слабых. Или просто здравый смысл, которым ты пренебрёг."),
@@ -747,7 +783,7 @@ public final class AchievementDefinitions {
 		));
 		AchievementRegistry.register(new AchievementDefinition(
 			RAID_DIPLOMAT,
-			Map.of(
+			locales(
 				"ru_ru", new LocalizedText("Дипломатическая неприкосновенность",
 					"Переживи рейд иллагеров от начала до победы, не получив ни единицы урона.",
 					"Они не посмели. Или не заметили."),

@@ -2,30 +2,56 @@ package dev.semisaint.unusualachievements.fabric.network;
 
 import dev.semisaint.unusualachievements.UnusualAchievementsMod;
 import dev.semisaint.unusualachievements.compat.Compat;
-
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import java.util.UUID;
 
-public record CardRequestPayload(UUID targetPlayer) implements CustomPacketPayload {
-	public static final CustomPacketPayload.Type<CardRequestPayload> TYPE =
-		new CustomPacketPayload.Type<>(Compat.id(UnusualAchievementsMod.MOD_ID, "card_request"));
-	public static final StreamCodec<FriendlyByteBuf, CardRequestPayload> STREAM_CODEC =
-		CustomPacketPayload.codec(CardRequestPayload::write, CardRequestPayload::new);
+//? if >=1.21 {
+public final class CardRequestPayload implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+	public static final Type<CardRequestPayload> TYPE =
+		new Type<>(Compat.id(UnusualAchievementsMod.MOD_ID, "card_request"));
+	public static final net.minecraft.network.codec.StreamCodec<FriendlyByteBuf, CardRequestPayload> STREAM_CODEC =
+		net.minecraft.network.protocol.common.custom.CustomPacketPayload.codec(CardRequestPayload::writeBuf, CardRequestPayload::readBuf);
 
-	private CardRequestPayload(FriendlyByteBuf buf) {
-		this(UUIDUtil.STREAM_CODEC.decode(buf));
+	@Override
+	public Type<? extends net.minecraft.network.protocol.common.custom.CustomPacketPayload> type() {
+		return TYPE;
 	}
+//? } elif neoforge && <=1.20.4 {
+/*public final class CardRequestPayload implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+	public static final net.minecraft.resources.ResourceLocation ID =
+		Compat.id(UnusualAchievementsMod.MOD_ID, "card_request");
 
-	private void write(FriendlyByteBuf buf) {
-		UUIDUtil.STREAM_CODEC.encode(buf, targetPlayer);
+	@Override
+	public net.minecraft.resources.ResourceLocation id() {
+		return ID;
 	}
 
 	@Override
-	public Type<? extends CustomPacketPayload> type() {
-		return TYPE;
+	public void write(FriendlyByteBuf buf) {
+		writeBuf(buf);
+	}
+*///? } else {
+/*public final class CardRequestPayload {
+	public static final net.minecraft.resources.ResourceLocation ID =
+		Compat.id(UnusualAchievementsMod.MOD_ID, "card_request");
+*///? }
+
+	private final UUID targetPlayer;
+
+	public CardRequestPayload(UUID targetPlayer) {
+		this.targetPlayer = targetPlayer;
+	}
+
+	public UUID targetPlayer() {
+		return targetPlayer;
+	}
+
+	public void writeBuf(FriendlyByteBuf buf) {
+		buf.writeUUID(targetPlayer);
+	}
+
+	public static CardRequestPayload readBuf(FriendlyByteBuf buf) {
+		return new CardRequestPayload(buf.readUUID());
 	}
 }

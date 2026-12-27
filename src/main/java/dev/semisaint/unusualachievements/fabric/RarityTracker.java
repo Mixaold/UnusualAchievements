@@ -1,10 +1,10 @@
 package dev.semisaint.unusualachievements.fabric;
 
-import dev.semisaint.unusualachievements.UnusualAchievementsMod;
 import dev.semisaint.unusualachievements.core.AchievementId;
 import dev.semisaint.unusualachievements.core.RarityInfo;
 import dev.semisaint.unusualachievements.storage.AchievementStorage;
 import dev.semisaint.unusualachievements.storage.PlayerAchievementData;
+import dev.semisaint.unusualachievements.util.ModLog;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,11 +13,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Stream;
 
-/**
- * Rarity is maintained as in-memory counters updated incrementally on unlock, rather than
- * rescanning the save directory on every card request - the directory is only scanned once,
- * at server start.
- */
 public final class RarityTracker {
 	private final Map<AchievementId, Integer> unlockCounts = new HashMap<>();
 	private int totalPlayers;
@@ -37,10 +32,7 @@ public final class RarityTracker {
 				}
 			});
 		} catch (IOException | RuntimeException e) {
-			// This runs inside world load. Rarity is a cosmetic percentage on the card, so an
-			// unreadable save directory degrades to "everything reads as 0%" rather than aborting
-			// the join.
-			UnusualAchievementsMod.LOGGER.error("Could not scan {} for rarity counts; rarity will read as empty", dataDirectory, e);
+			ModLog.error("Could not scan {} for rarity counts; rarity will read as empty", dataDirectory, e);
 			unlockCounts.clear();
 			totalPlayers = 0;
 		}
