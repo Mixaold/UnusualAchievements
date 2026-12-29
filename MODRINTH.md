@@ -1,6 +1,10 @@
 # Unusual Achievements — для выкладки на Modrinth
 
+**v1.1.0 · 43 JAR в `dist/`.** Для каждого файла указывать его загрузчик и диапазон из [матрицы](stonecutter.properties.toml), а не весь диапазон проекта. [Релиз GitHub](https://github.com/Mixaold/UnusualAchievements/releases/tag/v1.1.0).
+
 ---
+
+Это шаблон для v1.1.0. [Выбор файла](VERSIONS.md) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/unusualachivments). Указывай только загрузчики и версии фактически загруженных файлов.
 
 # ЧАСТЬ 1. Поля формы (не часть описания)
 
@@ -9,14 +13,14 @@
 | **Name** | Unusual Achievements |
 | **Slug** | `unusual-achievements` |
 | **Summary** | Adds 50 hidden achievements, shown on a card other players can read. |
-| **Type / Loader** | Mod / Fabric |
-| **Game versions** | 1.21–26.4 |
+| **Type / Loaders** | Mod / Fabric, Quilt, Forge, NeoForge |
+| **Game versions** | 1.12.2–26.4.1 |
 | **Client side** | **Required** |
 | **Server side** | **Required** |
 | **License** | MIT |
 | **Categories** | Adventure, Game Mechanics, Social |
 
-**Зависимости:** Fabric API — Required. Больше ничего: ни Cloth Config, ни Mod Menu — настройка идёт файлом, клавиша живёт в ванильном «Управлении».
+**Зависимости:** Fabric — Fabric API; Quilt — файл Fabric и совместимый API; Forge и NeoForge — без Fabric API. Для NeoForge 1.20.1 используется файл Forge, с 1.20.4 — NeoForge. Без Cloth Config и Mod Menu: конфиг в файле, клавиша в «Управлении».
 
 **Ссылки в форме:** Source code — `https://github.com/Mixaold/UnusualAchievements`, Issue tracker — тот же адрес с `/issues`. Wiki и Discord — пусто. Donation — Lava.top (`https://app.lava.top/en/mixaold1337?tabId=donate`) через «Other».
 
@@ -26,7 +30,7 @@
 
 **Иконка проекта:** `icons/icon-512.png`.
 
-**Файл версии:** канал **Release**, номер `1.0`, загружать `build/libs/unusualachievements-1.0.jar` — **не** `-sources`.
+**Файлы версии:** канал **Release**, номер `1.1.0`, готовые JAR из `dist/` — **не** `-sources`.
 
 ---
 ---
@@ -54,9 +58,11 @@ into a red "!".
 
 Settings in `config/unusualachievements.json`. The key is rebindable in Options → Controls.
 
-Fabric · Minecraft 1.21–26.4 · Fabric API. MIT.
+**Minecraft 1.12.2–26.4.1 · Fabric, Quilt, Forge, NeoForge.** Fabric: Fabric API required. Quilt: use the Fabric file and a compatible API. NeoForge 1.20.1 uses the Forge file. MIT.
 
 ---
+
+# ЧАСТЬ 3. Описание (Русский)
 
 ## Unusual Achievements
 
@@ -79,7 +85,7 @@ Fabric · Minecraft 1.21–26.4 · Fabric API. MIT.
 
 Настройки в `config/unusualachievements.json`. Клавиша переназначается в «Управлении».
 
-Fabric · Minecraft 1.21–26.4 · Fabric API. MIT.
+**Minecraft 1.12.2–26.4.1 · Fabric, Quilt, Forge, NeoForge.** Fabric: нужен Fabric API. Quilt: файл Fabric и совместимый API. Для NeoForge 1.20.1 берите файл Forge. MIT.
 
 ---
 ---

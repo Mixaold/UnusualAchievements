@@ -1,5 +1,7 @@
 # Port notes — Unusual Achievements, 1.21 … 1.21.11 + 26.2
 
+> Historical Fabric port. For current loader support and build targets, see the [README](../README.md) and [version matrix](../stonecutter.properties.toml).
+
 Stonecutter multiversion port from the single-version 26.2 codebase. All 8 nodes build clean,
 individually and together (`.\gradlew.bat :1.21.1:build :1.21.3:build :1.21.4:build :1.21.5:build
 :1.21.8:build :1.21.10:build :1.21.11:build :26.2:build --console=plain`). This document is the

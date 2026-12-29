@@ -2,15 +2,15 @@
   <img src="media/banner.png" alt="Unusual Achievements — fifty hidden achievements" width="100%">
 </p>
 
+**[v1.1.0 · Download by Minecraft version / Скачать под свою версию](VERSIONS.md)** · [Install](#install) · [Установка](#установка) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/unusualachivments)
+
 <p align="center">
-  <a href="https://modrinth.com/mod/unusual-achievements"><img src="media/btn-modrinth.png" alt="Download on Modrinth" height="44"></a>
   <a href="https://github.com/Mixaold/UnusualAchievements/issues"><img src="media/btn-issues.png" alt="Report a bug" height="44"></a>
   <a href="https://app.lava.top/en/mixaold1337?tabId=donate"><img src="media/btn-donate.png" alt="Donate" height="44"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/loader-Fabric-dbd0b4?style=flat-square" alt="Fabric">
-  <img src="https://img.shields.io/badge/minecraft-1.21%E2%80%9326.4-f2c14e?style=flat-square" alt="Minecraft 1.21–26.4">
+  <img src="https://img.shields.io/badge/loader-Fabric%20%7C%20Quilt%20%7C%20Forge%20%7C%20NeoForge-dbd0b4?style=flat-square" alt="Fabric, Quilt, Forge, NeoForge">
   <img src="https://img.shields.io/badge/side-client_%2B_server-16102f?style=flat-square" alt="Client and server">
   <img src="https://img.shields.io/badge/license-MIT-f2c14e?style=flat-square" alt="MIT">
 </p>
@@ -42,11 +42,13 @@ vanilla stats.
 
 ## Install
 
-Needs [Fabric API](https://modrinth.com/mod/fabric-api). Nothing else.
+[Pick your file](VERSIONS.md). Some challenges and card backgrounds change on older Minecraft versions.
+
+- **Fabric** (1.16.5+): install [Fabric API](https://modrinth.com/mod/fabric-api). **Quilt** (1.18.2+): use the Fabric JAR and a compatible API version.
+- **Forge** (including 1.12.2): use the Forge JAR. **NeoForge**: use the Forge JAR on 1.20.1 and the NeoForge JAR from 1.20.4.
 
 > [!IMPORTANT]
-> Put the jar on **both the client and the server**, same version on both sides — the mod has its own
-> network packets, so a client without it cannot open cards and a server without it has nothing to send.
+> Install the same version on the server and on each player’s computer.
 
 ## Settings
 
@@ -65,11 +67,7 @@ It requires operator permission, and it spoils the entire mod — open it only i
 
 ## Build
 
-```
-./gradlew build
-```
-
-The jar lands in `build/libs/` — the plain one, not `-sources`.
+Example: `./gradlew :26.4-fabric:dist` copies the release JAR to `dist/`. See [targets](settings.gradle.kts) and [version ranges](stonecutter.properties.toml). Forge 1.12.2 has its own [build](legacy-1.12.2/build.gradle).
 
 The card backgrounds, the avatar frames and the mod icon are generated PNGs. Regenerate them through
 `tools/gen_themes.py`, `tools/gen_frames.py` and `tools/gen_icon.py` (Python + Pillow) rather than
@@ -108,11 +106,13 @@ editing the files by hand.
 
 ### Установка
 
-Нужен [Fabric API](https://modrinth.com/mod/fabric-api). Больше ничего.
+[Выбери файл для своей версии](VERSIONS.md). На старых версиях Minecraft некоторые задания и фоны карточки отличаются.
+
+- **Fabric** (с 1.16.5): нужен [Fabric API](https://modrinth.com/mod/fabric-api). **Quilt** (с 1.18.2): файл Fabric и совместимая версия API.
+- **Forge** (включая 1.12.2): файл Forge. **NeoForge**: на 1.20.1 берите файл Forge, с 1.20.4 — NeoForge.
 
 > [!IMPORTANT]
-> Ставить jar **и на клиент, и на сервер**, одной и той же версии: у мода свои сетевые пакеты, без
-> него клиент не откроет карточки, а серверу нечего отдавать.
+> Поставьте одну и ту же версию мода на сервер и всем игрокам.
 
 ### Настройки
 
@@ -131,11 +131,7 @@ editing the files by hand.
 
 ### Сборка
 
-```
-./gradlew build
-```
-
-Готовый jar появится в `build/libs/` — обычный, не `-sources`.
+Пример: `./gradlew :26.4-fabric:dist` копирует готовый JAR в `dist/`. См. [список сборок](settings.gradle.kts) и [диапазоны версий](stonecutter.properties.toml). У Forge 1.12.2 [отдельная сборка](legacy-1.12.2/build.gradle).
 
 Фоны карточки, рамки аватара и иконка мода — сгенерированные PNG. Правки вносить через
 `tools/gen_themes.py`, `tools/gen_frames.py` и `tools/gen_icon.py` (нужны Python и Pillow), а не
@@ -144,3 +140,6 @@ editing the files by hand.
 ### Лицензия
 
 [MIT](LICENSE).
+
+
+All supported versions share `main`. [Forge 1.12.2](legacy-1.12.2/) builds separately. [Build targets](settings.gradle.kts) · [Version ranges](stonecutter.properties.toml)
